@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -5,44 +6,144 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Show da Virada 2026</title>
 <style>
+* { box-sizing: border-box; }
 body {
   margin: 0;
-  background: linear-gradient(135deg, #080b20, #391368);
+  background: linear-gradient(135deg,#080b20,#391368);
   color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  min-height: 100vh;
+  font-family: Arial,sans-serif;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
+  padding: 20px;
 }
-main { padding: 24px; }
-h1 { color: #ffd700; font-size: 42px; }
+main {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  background: #ffffff12;
+  border: 1px solid #ffffff30;
+  border-radius: 24px;
+  text-align: center;
+}
+h1 { color: #ffd700; font-size: 34px; }
+input,button {
+  width: 100%;
+  padding: 16px;
+  margin-top: 12px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+input {
+  background: #171329;
+  color: white;
+  border: 1px solid #777;
+}
+button {
+  background: #ffd700;
+  color: #171329;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:disabled { opacity: .5; }
+#status { min-height: 40px; }
 </style>
 </head>
 <body>
 <main>
+<div style="font-size:55px">🎆</div>
 <h1>SHOW DA VIRADA 2026</h1>
-<p>Bem-vindo ao nosso mundo virtual!</p>
-<p>🎆 Arena em preparação 🎆</p>
-<p id="status">Inicializando sistema...</p>
+<p>31 DE DEZEMBRO</p>
+<h2>Seu ingresso virtual</h2>
+<p>Bem-vindo ao nosso mundo!</p>
+
+<form id="entrada">
+<input id="instagram"
+placeholder="@ do Instagram"
+autocomplete="username" required>
+<input id="codigo" type="password"
+placeholder="Código do ingresso"
+autocomplete="off" required>
+<button id="entrar" type="submit">
+VALIDAR MEU INGRESSO
+</button>
+</form>
+
+<p id="status" role="status"></p>
+<p>🔒 Acesso exclusivo para convidados</p>
 </main>
+
 <script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from
+'https://esm.sh/@supabase/supabase-js@2';
 
 const supabase = createClient(
-  'https://xxtyypupqhxyfmsloyuj.supabase.co',
-  'sb_publishable_nk3iVmyavsn0YTzozcDkjw_Ehjf6zZ_'
+'https://xxtyypupqhxyfmsloyuj.supabase.co',
+'sb_publishable_nk3iVmyavsn0YTzozcDkjw_Ehjf6zZ_'
 );
 
-try {
-  const { error } = await supabase.auth.getSession();
-  document.getElementById('status').textContent =
-    error ? 'Erro na configuração' : 'Sistema inicializado!';
-} catch {
-  document.getElementById('status').textContent =
-    'Erro na inicialização';
-}
+const status = document.getElementById('status');
+const botao = document.getElementById('entrar');
+
+document.getElementById('entrada')
+.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  botao.disabled = true;
+  status.textContent = 'Validando ingresso...';
+
+  try {
+    const instagram = document
+      .getElementById('instagram').value
+      .trim().replace(/^@+/, '').toLowerCase();
+
+    const codigo = document
+      .getElementById('codigo').value.trim();
+
+    const sessao = await supabase.auth.getSession();
+
+    if (sessao.error) throw sessao.error;
+
+    if (!sessao.data.session) {
+      const login = await supabase.auth.signInAnonymously();
+      if (login.error) throw login.error;
+    }
+
+    const { data, error } = await supabase.rpc(
+      'validar_ingresso', {
+        p_instagram: instagram,
+        p_codigo: codigo
+      }
+    );
+
+    if (error) throw error;
+
+    if (data !== true) {
+      status.textContent =
+      'Ingresso inválido ou não liberado.';
+      return;
+    }
+
+    const acesso = await supabase.rpc('tem_ingresso');
+
+    if (acesso.error) throw acesso.error;
+
+    if (acesso.data !== true) {
+      status.textContent = 'Acesso não autorizado.';
+      return;
+    }
+
+    status.textContent = 'Ingresso confirmado!';
+    window.location.href = 'arena.html';
+
+  } catch (erro) {
+    console.error(erro);
+    status.textContent =
+    'Não foi possível validar. Tente novamente.';
+  } finally {
+    botao.disabled = false;
+  }
+});
 </script>
-<A href="arena.html">ENTRAR NA ARENA</A>
 </body>
 </html>
