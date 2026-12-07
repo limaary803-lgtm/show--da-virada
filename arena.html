@@ -24,7 +24,23 @@ button{height:55px;background:#222244dd;color:white;border:1px solid #aaa;border
 <button id="camera">CÂMERA</button>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { createClient as criarClienteAcesso } from 'https://esm.sh/@supabase/supabase-js@2';
 
+const acessoArena = criarClienteAcesso(
+  'https://xxtyypupqhxyfmsloyuj.supabase.co',
+  'sb_publishable_nk3iVmyavsn0YTzozcDkjw_Ehjf6zZ_'
+);
+
+try {
+  const { data, error } = await acessoArena.rpc('tem_ingresso');
+
+  if (error || data !== true) {
+    throw new Error('Acesso negado');
+  }
+} catch {
+  window.location.replace('index.html');
+  throw new Error('Ingresso necessário');
+}
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x101025);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,300);
