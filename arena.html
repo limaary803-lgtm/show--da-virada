@@ -175,5 +175,13 @@ camera.updateProjectionMatrix();
 renderer.setSize(innerWidth,innerHeight);
 });
 </script>
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+window.arenaDB = window.supabase.createClient(
+  'https://xxtyypupqhxyfmsloyuj.supabase.co',
+  'sb_publishable_nk3iVmyavsn0YTzozcDkjw_Ehjf6zZ_'
+);
+</script> 
 </body>
 </html>
