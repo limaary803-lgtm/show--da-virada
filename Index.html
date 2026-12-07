@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Show da Virada 2026</title>
+<style>
+body {
+  margin: 0;
+  background: linear-gradient(135deg, #080b20, #391368);
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+main { padding: 24px; }
+h1 { color: #ffd700; font-size: 42px; }
+</style>
+</head>
+<body>
+<main>
+<h1>SHOW DA VIRADA 2026</h1>
+<p>Bem-vindo ao nosso mundo virtual!</p>
+<p>🎆 Arena em preparação 🎆</p>
+<p id="status">Inicializando sistema...</p>
+</main>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const supabase = createClient(
+  'https://xxtyypupqhxyfmsloyuj.supabase.co',
+  'sb_publishable_nk3iVmyavsn0YTzozcDkjw_Ehjf6zZ_'
+);
+
+try {
+  const { error } = await supabase.auth.getSession();
+  document.getElementById('status').textContent =
+    error ? 'Erro na configuração' : 'Sistema inicializado!';
+} catch {
+  document.getElementById('status').textContent =
+    'Erro na inicialização';
+}
+</script>
+</body>
+</html>
