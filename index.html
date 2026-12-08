@@ -681,3 +681,97 @@ document.getElementById('cm')
 .addEventListener('click',autenticar);
 })();
 </script>
+<script>
+(function(){
+
+// Retirar público fictício das áreas inferiores
+bots.forEach(b=>b.visible=false);
+
+const grupos=[
+iBody,iHead,iHair,iLeg,iAL,
+iAR,iEL,iER,iSt
+];
+
+grupos.forEach(g=>{
+for(let i=0;i<NC;i++){
+if(CROWD[i][1]<5.3){
+const matriz=new THREE.Matrix4();
+matriz.makeScale(0,0,0);
+g.setMatrixAt(i,matriz);
+}
+}
+g.instanceMatrix.needsUpdate=true;
+});
+
+// Retirar a banda e instrumentistas
+band.forEach(b=>b.visible=false);
+MU.forEach(b=>b.visible=false);
+
+// Trabalhadores da montagem
+const equipe=[];
+
+for(let i=0;i<8;i++){
+const w=mk({
+hair:0x222222,
+out:0xff8800,
+pants:0x263238,
+shoe:0x111111
+},'MONTAGEM');
+
+const capacete=new THREE.Mesh(
+new THREE.SphereGeometry(
+0.69,16,12,0,Math.PI*2,0,Math.PI/2
+),
+new THREE.MeshLambertMaterial({
+color:0xffd600
+})
+);
+
+capacete.position.y=0.18;
+w.head.add(capacete);
+
+w.position.set(-12+i*3.3,2.05,-20);
+scene.add(w);
+equipe.push(w);
+}
+
+// Caixas de equipamentos
+for(let i=0;i<6;i++){
+box(1.4,1,1,0x222222,
+-12+i*4.5,2.55,-23);
+}
+
+// Placa de preparação
+const placa=new THREE.Mesh(
+new THREE.PlaneGeometry(9,1.6),
+new THREE.MeshBasicMaterial({
+map:tex('PALCO EM MONTAGEM',
+1024,180,65,'#a65b00')
+})
+);
+
+placa.position.set(0,4,-15.8);
+scene.add(placa);
+
+// Animação dos trabalhadores
+function montagem(){
+const t=performance.now()/1000;
+
+equipe.forEach((w,i)=>{
+w.position.z=-20+Math.sin(t*.5+i)*2;
+w.rotation.y=Math.sin(t*.5+i)*1.5;
+w.aL.rotation.x=-0.8+Math.sin(t*4+i)*0.5;
+w.aR.rotation.x=-0.8+Math.cos(t*4+i)*0.5;
+
+w.legs.forEach((l,j)=>{
+l.rotation.x=Math.sin(t*5+j*Math.PI)*0.25;
+});
+});
+
+requestAnimationFrame(montagem);
+}
+
+montagem();
+
+})();
+</script>
