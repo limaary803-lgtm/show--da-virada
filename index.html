@@ -834,5 +834,13 @@ document.body.appendChild(botao);
 
 })();
 </script>
+<script>
+document.addEventListener('play', function(e){
+  if(e.target instanceof HTMLAudioElement &&
+     e.target.src.includes('countdown-to-dawn.mp3')){
+    e.target.volume = 0.25;
+  }
+}, true);
+</script>
 
 
