@@ -408,3 +408,10 @@ if((chg&&now-lastSend>250)||now-lastSend>5000){window._k=key;lastSend=now;ch.sen
 document.getElementById("demo").textContent=(Object.keys(remotes).length+1)+" ao vivo"}}
 anim5(t,dt);anim6(t,dt);ren.render(scene,cam)}loop();
 </script></body></html>
+<script>
+const entradaOriginal = start;
+start = function(u) {
+  localStorage.setItem('sdv_usuario', u);
+  return entradaOriginal(u);
+};
+</script>
