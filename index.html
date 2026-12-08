@@ -444,3 +444,113 @@ limparMultidao();
 setInterval(limparMultidao,500);
 })();
 </script>
+<script>
+(function(){
+const dbChat=window.supabase.createClient(
+SUPABASE_URL,SUPABASE_KEY);
+
+const painel=document.createElement('div');
+painel.style.cssText=
+'position:fixed;top:24%;right:8px;z-index:90;width:230px;background:#21143d;color:white;padding:12px;border-radius:12px;display:none;font:14px Arial';
+
+painel.innerHTML=`
+<b>💬 Chat da arena</b>
+<div id="chatAviso"></div>
+<div id="chatLista" style="height:140px;overflow:auto;margin:8px 0"></div>
+<select id="chatFrase" style="width:100%;padding:8px">
+<option>Olá!</option>
+<option>Tudo bem?</option>
+<option>Vamos dançar!</option>
+<option>Que show!</option>
+<option>Vamos ser amigos?</option>
+<option>Feliz 2027!</option>
+<option>Obrigado!</option>
+<option>Até logo!</option>
+</select>
+<button id="chatEnviar">Enviar</button>
+<button id="chatFechar">Fechar</button>`;
+
+document.body.appendChild(painel);
+
+const botao=document.createElement('button');
+botao.textContent='💬 Chat';
+botao.style.cssText=
+'position:fixed;right:10px;top:20%;z-index:90;background:#7547df;color:white;border:0;padding:10px;border-radius:10px;display:none';
+
+document.body.appendChild(botao);
+
+const el=id=>document.getElementById(id);
+const vistos=new Set();
+
+function mostrar(m){
+if(vistos.has(m.id))return;
+vistos.add(m.id);
+
+const linha=document.createElement('div');
+linha.textContent='@'+m.instagram.replace(/^@/,'')+': '+m.mensagem;
+linha.style.padding='5px 0';
+
+el('chatLista').appendChild(linha);
+
+while(el('chatLista').children.length>30)
+el('chatLista').firstChild.remove();
+
+el('chatLista').scrollTop=el('chatLista').scrollHeight;
+}
+
+let canal=null;
+
+botao.onclick=async()=>{
+painel.style.display='block';
+
+const r=await dbChat.rpc('meu_convidado_id');
+
+if(r.error||!r.data){
+el('chatAviso').textContent='Identidade ainda não verificada.';
+el('chatEnviar').disabled=true;
+return;
+}
+
+el('chatEnviar').disabled=false;
+el('chatAviso').textContent='Conectando...';
+
+if(!canal){
+canal=dbChat.channel('arena-chat-oficial')
+.on('postgres_changes',{
+event:'INSERT',
+schema:'public',
+table:'arena_chat'
+},e=>mostrar(e.new))
+.subscribe(s=>{
+el('chatAviso').textContent=
+s==='SUBSCRIBED'?'🟢 Conectado':s;
+});
+}
+};
+
+el('chatFechar').onclick=()=>{
+painel.style.display='none';
+};
+
+el('chatEnviar').onclick=async()=>{
+el('chatEnviar').disabled=true;
+
+const r=await dbChat.rpc('arena_enviar_chat',{
+p_mensagem:el('chatFrase').value
+});
+
+el('chatAviso').textContent=r.error?
+'Envio não autorizado ou aguarde 5 segundos.':
+'Mensagem enviada!';
+
+setTimeout(()=>{
+el('chatEnviar').disabled=false;
+},5000);
+};
+
+setInterval(()=>{
+botao.style.display=
+typeof me!=='undefined'&&me?'block':'none';
+},1000);
+})();
+</script>
