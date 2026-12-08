@@ -172,3 +172,77 @@ animar();
 </script>
 </body>
 </html>
+
+<script>
+(function(){
+const criarOriginal=criar;
+
+criar=function(){
+criarOriginal();
+
+const [pele,cabelo,roupa,calca]=estilos[estilo%6];
+
+if(genero===1){
+
+// Cabelo longo com mechas até a cintura
+for(let i=0;i<9;i++){
+for(let k=0;k<12;k++){
+bloco(avatar,.105,.135,.19,
+(i-4)*.105,
+3.42-k*.135,
+-.43,
+cabelo);
+}
+}
+
+[-1,1].forEach(s=>{
+for(let k=0;k<11;k++){
+bloco(avatar,.17,.145,.24,
+s*(.44+Math.sin(k*.4)*.045),
+3.40-k*.135,.02,cabelo);
+}
+
+// Cílios e detalhes do rosto
+bloco(avatar,.25,.045,.045,
+s*.22,3.21,.445,0x222222);
+
+bloco(avatar,.13,.055,.035,
+s*.27,2.99,.39,0xe99b91);
+
+// Brincos
+bloco(avatar,.10,.12,.10,
+s*.43,2.85,.25,0xffd670);
+});
+
+// Ajustar cintura
+avatar.children.forEach(m=>{
+if(m.isMesh && Math.abs(m.position.y-2.04)<.02){
+m.scale.x=.60;
+}
+});
+
+// Jaqueta feminina detalhada
+[-1,1].forEach(s=>{
+bloco(avatar,.16,.72,.12,
+s*.25,2.05,.23,roupa);
+});
+
+bloco(avatar,.19,.055,.045,
+0,2.85,.445,0xc45d79);
+}
+
+// Detalhes dos tênis
+pernas.forEach((p,i)=>{
+const k=joelhos[i];
+for(let n=0;n<3;n++){
+bloco(k,.22,.035,.05,
+0,-.53,.16+n*.065,0xffffff);
+}
+});
+
+};
+
+criar();
+})();
+</script>
+
