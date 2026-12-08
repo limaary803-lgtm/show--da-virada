@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avatares Premium</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<style>
+body{margin:0;background:#171025;color:white;font-family:Arial;text-align:center}
+canvas{display:block;margin:auto;touch-action:none}
+button{background:#7547df;color:white;border:0;border-radius:9px;padding:12px;margin:4px}
+</style>
+</head>
+<body>
+<h2>Voxel Premium</h2>
+<button onclick="escolher(0)">Menino</button>
+<button onclick="escolher(1)">Menina</button>
+<div id="visor"></div>
+<button onclick="trocar()">Trocar estilo</button>
+<button onclick="modo='andar'">Caminhar</button>
+<button onclick="modo='dancar'">Dançar</button>
+<button onclick="modo='pular'">Pular</button>
+<button onclick="modo='parado'">Parar</button>
+<script>
+const T=THREE;
+const cena=new T.Scene();
+cena.background=new T.Color(0xf4b4db);
+const camera=new T.PerspectiveCamera(35,1,.1,100);
+camera.position.set(5,3,9);
+camera.lookAt(0,2,0);
+const render=new T.WebGLRenderer({antialias:true});
+const largura=Math.min(innerWidth,600);
+render.setSize(largura,largura);
+render.setPixelRatio(Math.min(devicePixelRatio,2));
+document.getElementById('visor').appendChild(render.domElement);
+cena.add(new T.HemisphereLight(0xffffff,0x997788,1.5));
+const luz=new T.DirectionalLight(0xffffff,1.2);
+luz.position.set(4,8,6);
+cena.add(luz);
+
+const geo=new T.BoxGeometry(1,1,1);
+const mats=new Map();
+function bloco(p,w,h,d,x,y,z,c){
+if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c}));
+const m=new T.Mesh(geo,mats.get(c));
+m.scale.set(w,h,d);
+m.position.set(x,y,z);
+p.add(m);
+return m;
+}
+function junta(p,x,y,z){
+const g=new T.Group();
+g.position.set(x,y,z);
+p.add(g);
+return g;
+}
+
+const estilos=[
+[0xc58b61,0x171a32,0xf49b67,0x222222],
+[0x70452e,0xa52a22,0xe93ea9,0xe95ac2],
+[0xe2bd91,0x38291d,0x202020,0x839341],
+[0x946044,0xa9d945,0x222222,0x427899],
+[0xf2cfb4,0x30231f,0xeeeeee,0x25432c],
+[0xe9c7a4,0x72c9ef,0xffffff,0x91c8ce]
+];
+
+let avatar,bracos=[],pernas=[],cotovelos=[],joelhos=[];
+let estilo=0,genero=0,modo='parado';
+
+function criar(){
+if(avatar)cena.remove(avatar);
+avatar=new T.Group();
+cena.add(avatar);
+bracos=[];pernas=[];cotovelos=[];joelhos=[];
+const [pele,cabelo,roupa,calca]=estilos[estilo];
+const tronco=genero?.76:.86;
+
+bloco(avatar,tronco,.94,.48,0,2.04,0,roupa);
+bloco(avatar,.30,.22,.30,0,2.60,0,pele);
+bloco(avatar,.83,.85,.76,0,3.08,0,pele);
+
+// Cabelo construído em voxels
+for(let x=0;x<6;x++){
+for(let z=0;z<5;z++){
+const h=.13+((x*7+z*3+estilo)%3)*.055;
+bloco(avatar,.145,h,.16,
+(x-2.5)*.145,3.49+h/2,(z-2)*.16,cabelo);
+}}
+for(let i=0;i<6;i++){
+bloco(avatar,.14,.22,.10,
+(i-2.5)*.14,3.39-(i%3)*.055,.39,cabelo);
+}
+if(genero){
+[-1,1].forEach(s=>{
+bloco(avatar,.17,.82,.52,s*.43,3.06,-.08,cabelo);
+});
+bloco(avatar,.85,.85,.16,0,3.02,-.40,cabelo);
+}
+
+// Olhos e expressão
+[-1,1].forEach(s=>{
+bloco(avatar,.23,.16,.035,s*.22,3.12,.39,0xffffff);
+bloco(avatar,.10,.14,.04,s*.22,3.12,.415,0x345d91);
+bloco(avatar,.045,.09,.045,s*.22,3.12,.44,0x171717);
+bloco(avatar,.23,.045,.04,s*.22,3.26,.41,cabelo);
+});
+bloco(avatar,.10,.12,.09,0,2.98,.42,pele);
+bloco(avatar,.23,.055,.04,0,2.85,.40,0x824b48);
+
+// Roupa detalhada
+bloco(avatar,.08,.76,.035,0,2.03,.255,0x222222);
+bloco(avatar,.22,.18,.04,.23,2.15,.26,0xffffff);
+bloco(avatar,.80,.12,.50,0,1.53,0,calca);
+
+[-1,1].forEach(s=>{
+const a=junta(avatar,s*(tronco/2+.16),2.43,0);
+bracos.push(a);
+bloco(a,.30,.42,.32,0,-.20,0,roupa);
+const e=junta(a,0,-.43,0);
+cotovelos.push(e);
+bloco(e,.24,.37,.26,0,-.18,0,pele);
+bloco(e,.29,.22,.29,0,-.43,0,pele);
+
+const p=junta(avatar,s*.22,1.48,0);
+pernas.push(p);
+bloco(p,.36,.65,.39,0,-.31,0,calca);
+const j=junta(p,0,-.65,0);
+joelhos.push(j);
+bloco(j,.31,.57,.34,0,-.27,0,calca);
+bloco(j,.38,.21,.55,0,-.65,.10,roupa);
+bloco(j,.40,.09,.57,0,-.79,.10,0xffffff);
+bloco(j,.24,.04,.10,0,-.53,.24,0xffffff);
+});
+}
+
+function escolher(g){genero=g;criar()}
+function trocar(){estilo=(estilo+1)%6;criar()}
+criar();
+
+let angulo=0;
+let arrastando=false,ultimo=0;
+render.domElement.onpointerdown=e=>{
+arrastando=true;ultimo=e.clientX;
+render.domElement.setPointerCapture(e.pointerId);
+};
+render.domElement.onpointermove=e=>{
+if(arrastando)angulo+=(e.clientX-ultimo)*.015;
+ultimo=e.clientX;
+};
+render.domElement.onpointerup=()=>arrastando=false;
+render.domElement.onpointercancel=()=>arrastando=false;
+
+function animar(){
+requestAnimationFrame(animar);
+const t=performance.now()/1000;
+if(!arrastando)angulo+=.005;
+avatar.rotation.y=angulo;
+avatar.position.y=modo==='pular'?Math.abs(Math.sin(t*4))*.65:0;
+
+bracos.forEach((a,i)=>{
+const s=i===0?-1:1;
+a.rotation.x=modo==='andar'?Math.sin(t*7+i*Math.PI)*.65:0;
+a.rotation.z=modo==='dancar'?s*(1.6+Math.sin(t*5)*.5):s*.12;
+cotovelos[i].rotation.x=modo==='dancar'?-1.2:-.12;
+pernas[i].rotation.x=modo==='andar'?Math.sin(t*7+i*Math.PI)*.65:0;
+joelhos[i].rotation.x=modo==='andar'?Math.max(0,Math.sin(t*7+i*Math.PI))*.6:0;
+});
+render.render(cena,camera);
+}
+animar();
+</script>
+</body>
+</html>
