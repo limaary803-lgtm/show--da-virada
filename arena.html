@@ -136,6 +136,23 @@ padding:25px;
 }
 [hidden]{display:none!important}
 </style>
+<script>
+window.addEventListener('error', function(e) {
+  const tela = document.getElementById('carregando');
+  if (tela) {
+    tela.hidden = false;
+    tela.textContent = 'ERRO: ' + e.message;
+  }
+});
+
+window.addEventListener('unhandledrejection', function(e) {
+  const tela = document.getElementById('carregando');
+  if (tela) {
+    tela.hidden = false;
+    tela.textContent = 'ERRO: ' + String(e.reason);
+  }
+});
+                        </script>
 </head>
 <body>
 
