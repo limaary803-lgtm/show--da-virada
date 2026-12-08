@@ -775,3 +775,105 @@ montagem();
 
 })();
 </script>
+<script>
+(function(){
+
+const raio=0.65;
+const solidos=[];
+
+scene.updateMatrixWorld(true);
+
+scene.traverse(o=>{
+if(!o.isMesh||o.isInstancedMesh)return;
+
+if(o.geometry.type!=='BoxGeometry' &&
+o.geometry.type!=='CylinderGeometry' &&
+o.geometry.type!=='PlaneGeometry')return;
+
+let pai=o;
+while(pai){
+if(!pai.visible||pai.head)return;
+pai=pai.parent;
+}
+
+const b=new THREE.Box3().setFromObject(o);
+const s=b.getSize(new THREE.Vector3());
+
+if(s.y<0.25)return;
+if(o.material.transparent &&
+o.material.alphaTest===0)return;
+
+solidos.push(b);
+});
+
+function bloqueado(x,z,y){
+
+if(Math.abs(gy(x,z)-y)>0.65)return true;
+
+for(const b of solidos){
+
+if(b.max.y<=y+0.25 ||
+b.min.y>=y+2.8)continue;
+
+if(x+raio>b.min.x &&
+x-raio<b.max.x &&
+z+raio>b.min.z &&
+z-raio<b.max.z)return true;
+}
+
+const pessoas=[
+...guards,...waiters,bartender,
+...Object.values(remotes)
+];
+
+for(const p of pessoas){
+if(!p.visible)continue;
+
+if(Math.abs(p.position.y-y)<1.5 &&
+Math.hypot(
+x-p.position.x,
+z-p.position.z
+)<1.25)return true;
+}
+
+return false;
+}
+
+const original=camUpdate;
+let anterior=null;
+
+camUpdate=function(t,dt){
+
+if(me){
+
+const p=me.position;
+
+if(anterior &&
+Math.hypot(
+p.x-anterior.x,
+p.z-anterior.z
+)<1){
+
+const y=gy(anterior.x,anterior.z);
+
+if(bloqueado(p.x,anterior.z,y)){
+p.x=anterior.x;
+}
+
+if(bloqueado(p.x,p.z,y)){
+p.z=anterior.z;
+}
+
+p.y=gy(p.x,p.z);
+
+}
+
+anterior=p.clone();
+P.set(p.x,p.y-(sit?0.3:0),p.z);
+}
+
+return original(t,dt);
+};
+
+})();
+   </script>
