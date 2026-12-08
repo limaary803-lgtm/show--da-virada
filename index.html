@@ -898,5 +898,105 @@ Object.values(remotes).forEach(premium);
 })();
 </script>
 
+<script>
+(function(){
+if(window.torcidaPremium)return;
+window.torcidaPremium=true;
+
+const lugares=CROWD.filter(p=>p[1]>=5.3);
+const total=Math.min(lugares.length,450);
+const geo=new R.BoxGeometry(1,1,1);
+const partes=[];
+const dummy=new R.Object3D();
+
+const roupas=[
+0xf4a275,0xe638ad,0x25272a,
+0x427da3,0xf2f2f2,0x7951c7,
+0x45c9ad,0xe9c748
+];
+const cabelos=[
+0x1d203c,0x38251c,0xb52d24,
+0xb5e548,0x171717,0xe4c17c
+];
+const peles=[
+0x95633f,0xeac29b,0x75472e,
+0xf2cdb6,0xc18c67
+];
+
+function parte(w,h,d,x,y,z,tipo){
+partes.push({w,h,d,x,y,z,tipo});
+}
+
+parte(.70,.83,.46,0,2.13,0,'roupa');
+parte(.64,.22,.43,0,1.52,0,'calca');
+parte(.76,.72,.69,0,3.18,0,'pele');
+parte(.64,.12,.62,0,2.78,0,'pele');
+parte(.85,.22,.78,0,3.62,0,'cabelo');
+parte(.73,.13,.69,0,3.79,0,'cabelo');
+parte(.78,.52,.17,0,3.24,-.36,'cabelo');
+parte(.055,.82,.04,0,2.12,.25,'escuro');
+
+[-1,1].forEach(k=>{
+parte(.22,.14,.03,k*.19,3.15,.36,'branco');
+parte(.08,.13,.04,k*.19,3.15,.38,'escuro');
+parte(.29,.70,.32,k*.19,1.10,0,'calca');
+parte(.24,.61,.27,k*.19,.47,0,'calca');
+parte(.33,.20,.48,k*.19,.14,.09,'branco');
+parte(.34,.07,.49,k*.19,.04,.09,'roupa');
+parte(.29,.40,.32,k*.49,2.25,0,'roupa');
+parte(.24,.38,.27,k*.49,1.87,0,'pele');
+});
+
+const torcida=new R.Group();
+torcida.name='Torcida superior premium';
+scene.add(torcida);
+
+const dados=lugares.slice(0,total).map((p,i)=>({
+p,i,
+roupa:roupas[i%roupas.length],
+cabelo:cabelos[(i*3+1)%cabelos.length],
+pele:peles[(i*7)%peles.length],
+calca:i%3===0?0x427899:0x242625,
+branco:0xf5f3e9,
+escuro:0x222222,
+fase:i*.73
+}));
+
+partes.forEach(p=>{
+const mat=new R.MeshLambertMaterial({color:0xffffff});
+const mesh=new R.InstancedMesh(geo,mat,total);
+mesh.frustumCulled=false;
+
+dados.forEach((d,i)=>{
+const escala=.65;
+dummy.position.set(
+d.p[0]+p.x*escala,
+d.p[1]+p.y*escala,
+d.p[2]+p.z*escala
+);
+dummy.rotation.set(0,0,0);
+dummy.scale.set(
+p.w*escala,p.h*escala,p.d*escala
+);
+dummy.updateMatrix();
+mesh.setMatrixAt(i,dummy.matrix);
+mesh.setColorAt(i,new R.Color(d[p.tipo]));
+});
+mesh.instanceMatrix.needsUpdate=true;
+torcida.add(mesh);
+});
+
+// Esconder a multidão antiga
+function limpar(){
+[iBody,iHead,iHair,iLeg,iAL,iAR,iEL,iER,iSt]
+.forEach(m=>{if(m)m.visible=false;});
+}
+limpar();
+setInterval(limpar,1000);
+
+})();
+</script>
+
+
 
 
