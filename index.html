@@ -719,3 +719,80 @@ table:'arena_chat'
 setInterval(conectar,2000);
 })();
                    </script>
+
+<script>
+(function(){
+
+// Remove a tarja branca dos novos balões
+const ctx=CanvasRenderingContext2D.prototype;
+const original=ctx.fillRect;
+
+ctx.fillRect=function(x,y,w,h){
+if(this.canvas.width===1024 &&
+this.canvas.height===512 &&
+x===10 && y===10 && w===1004){
+this.fillStyle='rgba(20,20,30,0.75)';
+}
+return original.call(this,x,y,w,h);
+};
+
+const textoOriginal=ctx.fillText;
+
+ctx.fillText=function(t,x,y,w){
+if(this.canvas.width===1024 &&
+this.canvas.height===512){
+this.fillStyle='#ffffff';
+}
+return textoOriginal.call(this,t,x,y,w);
+};
+
+// Reposiciona o chat
+const estilo=document.createElement('style');
+estilo.textContent=`
+div:has(> #chatLista){
+top:auto!important;
+bottom:80px!important;
+right:10px!important;
+width:210px!important;
+background:rgba(15,15,25,.88)!important;
+}
+#chatLista{
+height:95px!important;
+font-size:12px!important;
+}
+`;
+document.head.appendChild(estilo);
+
+document.querySelectorAll('button').forEach(b=>{
+if(b.textContent.trim()==='💬 Chat'){
+b.style.top='auto';
+b.style.bottom='35px';
+}
+});
+
+// Melhora a definição gráfica
+function melhorarImagem(){
+let r=null;
+
+if(typeof renderer!=='undefined')r=renderer;
+if(!r && typeof ren!=='undefined')r=ren;
+
+if(!r || !r.setPixelRatio)return;
+
+const limite=Math.min(
+window.devicePixelRatio||1,
+2,
+3840/window.innerWidth,
+2160/window.innerHeight
+);
+
+r.setPixelRatio(limite);
+r.setSize(window.innerWidth,window.innerHeight);
+}
+
+setTimeout(melhorarImagem,1500);
+window.addEventListener('resize',melhorarImagem);
+
+})();
+</script>
+
