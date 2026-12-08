@@ -561,3 +561,79 @@ setTimeout(atualizar,5000);
 setInterval(atualizar,5000);
 })();
 </script>
+<script>
+(function(){
+const db=window.supabase.createClient(
+SUPABASE_URL,SUPABASE_KEY);
+
+const vistos=new Set();
+let inicial=true;
+let ocupado=false;
+
+const normal=s=>String(s||'')
+.trim().replace(/^@/,'').toLowerCase();
+
+async function sincronizar(){
+if(!me||ocupado)return;
+ocupado=true;
+
+try{
+const identidade=await db.rpc('arena_identidade');
+const status=await db.rpc('arena_status_chat');
+
+const autorizado=
+!identidade.error &&
+!status.error &&
+status.data===true &&
+!!identidade.data &&
+normal(identidade.data)===normal(myu);
+
+document.getElementById('ct').disabled=!autorizado;
+document.getElementById('ce').disabled=!autorizado;
+
+if(!autorizado)return;
+
+const r=await db.rpc('arena_ler_chat');
+if(r.error)return;
+
+for(const m of (r.data||[]).slice().reverse()){
+if(vistos.has(m.id))continue;
+vistos.add(m.id);
+if(inicial)continue;
+
+let alvo=null;
+
+if(normal(m.instagram)===normal(myu)){
+alvo=me;
+}else{
+for(const jogador of Object.values(remotes)){
+if(normal(jogador.hdl)===normal(m.instagram)){
+alvo=jogador.mesh||jogador.m||null;
+break;
+}
+}
+}
+
+if(alvo&&typeof bubble==='function'){
+bubble(alvo,m.mensagem);
+}
+}
+
+inicial=false;
+
+if(vistos.size>500){
+const ultimos=[...vistos].slice(-100);
+vistos.clear();
+ultimos.forEach(id=>vistos.add(id));
+}
+
+}catch(e){
+console.warn('Chat:',e);
+}finally{
+ocupado=false;
+}
+}
+
+setInterval(sincronizar,5000);
+})();
+</script>
