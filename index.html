@@ -843,4 +843,60 @@ document.addEventListener('play', function(e){
 }, true);
 </script>
 
+<script>
+(function(){
+
+const atualizados=new WeakSet();
+const materiais=new Map();
+const geometria=new R.BoxGeometry(1,1,1);
+
+function detalhe(g,w,h,d,x,y,z,cor){
+if(!materiais.has(cor)){
+materiais.set(cor,
+new R.MeshLambertMaterial({color:cor}));
+}
+const m=new R.Mesh(geometria,materiais.get(cor));
+m.scale.set(w,h,d);
+m.position.set(x,y,z);
+g.add(m);
+return m;
+}
+
+function premium(g){
+if(!g||atualizados.has(g)||!g.legs)return;
+atualizados.add(g);
+
+// Detalhes das roupas
+detalhe(g,.42,.09,.05,0,1.65,.36,0xffffff);
+detalhe(g,.08,.42,.05,0,1.38,.36,0xdddddd);
+detalhe(g,.19,.16,.06,.24,1.35,.36,0x222233);
+
+// Tênis com solado branco
+g.legs.forEach(function(p){
+detalhe(p,.43,.10,.60,0,-.79,.10,0xffffff);
+detalhe(p,.39,.18,.55,0,-.65,.10,0x292938);
+detalhe(p,.23,.04,.05,0,-.62,.39,0xffffff);
+});
+
+// Pulseiras modernas
+if(g.aL){
+detalhe(g.aL,.34,.10,.34,0,-.65,0,0xeeeeee);
+}
+if(g.aR){
+detalhe(g.aR,.34,.10,.34,0,-.65,0,0x333344);
+}
+
+}
+
+setInterval(function(){
+if(typeof me!=='undefined'&&me)premium(me);
+if(typeof remotes!=='undefined'){
+Object.values(remotes).forEach(premium);
+}
+},700);
+
+})();
+</script>
+
+
 
