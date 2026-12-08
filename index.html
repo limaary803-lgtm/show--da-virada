@@ -637,3 +637,47 @@ ocupado=false;
 setInterval(sincronizar,5000);
 })();
 </script>
+<script>
+(function(){
+const db=window.supabase.createClient(
+SUPABASE_URL,SUPABASE_KEY);
+
+let verificando=false;
+
+async function autenticar(){
+if(!me||verificando)return;
+verificando=true;
+
+try{
+const s=await db.auth.getSession();
+
+if(s.error)throw s.error;
+
+if(!s.data.session){
+const r=await db.auth.signInAnonymously();
+if(r.error)throw r.error;
+}
+
+const i=await db.rpc('arena_identidade');
+const aviso=document.getElementById('cs');
+
+if(i.error||!i.data){
+if(aviso)aviso.textContent=
+'Sessão criada. Aguardando vínculo do ingresso.';
+return;
+}
+
+if(aviso)aviso.textContent=
+'Identidade vinculada: '+i.data;
+
+}catch(e){
+console.warn('Autenticacao:',e.message);
+}finally{
+verificando=false;
+}
+}
+
+document.getElementById('cm')
+.addEventListener('click',autenticar);
+})();
+</script>
