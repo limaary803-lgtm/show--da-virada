@@ -281,3 +281,173 @@ await home();
 </script>
 </body>
   </html>
+<script>
+draw = function(){
+ctx.clearRect(0,0,640,440);
+
+const grad=ctx.createLinearGradient(0,0,0,440);
+grad.addColorStop(0,'#242842');
+grad.addColorStop(1,'#101323');
+ctx.fillStyle=grad;
+ctx.fillRect(0,0,640,440);
+
+function line(a,b,color,width=1){
+ctx.strokeStyle=color;
+ctx.lineWidth=width;
+ctx.beginPath();
+ctx.moveTo(...a);
+ctx.lineTo(...b);
+ctx.stroke();
+}
+
+function wall(x1,z1,x2,z2,h,color){
+polygon([
+iso(x1,z1),iso(x2,z2),
+iso(x2,z2,h),iso(x1,z1,h)
+],color);
+}
+
+wall(0,0,10,0,110,'#e1d7c9');
+wall(0,0,0,10,110,'#b6c5d4');
+
+for(let x=0;x<10;x++){
+for(let z=0;z<10;z++){
+polygon([
+iso(x,z),iso(x+1,z),
+iso(x+1,z+1),iso(x,z+1)
+],['#bd8856','#cf9c69','#d9ad7c'][(x+z*2)%3]);
+
+line(iso(x,z),iso(x,z+1),'#94633e');
+line(iso(x,z),iso(x+1,z),'#a67448');
+
+line(iso(x+.15,z+.25),
+iso(x+.85,z+.25),'#dcb18a');
+}}
+
+wall(0,0,10,0,7,'#74513c');
+wall(0,0,0,10,7,'#74513c');
+
+function windowView(){
+const p=[
+iso(2,0,25),iso(8,0,25),
+iso(8,0,95),iso(2,0,95)
+];
+polygon(p,'#fff4df');
+ctx.save();
+ctx.beginPath();
+p.forEach((v,i)=>i?
+ctx.lineTo(...v):ctx.moveTo(...v));
+ctx.closePath();
+ctx.clip();
+
+const sky=ctx.createLinearGradient(0,0,0,180);
+sky.addColorStop(0,'#557fc2');
+sky.addColorStop(1,'#e4b2dd');
+ctx.fillStyle=sky;
+ctx.fillRect(0,0,640,440);
+
+for(let i=0;i<12;i++){
+let x=360+i*13;
+let h=25+(i*17)%55;
+ctx.fillStyle=i%2?'#455777':'#667695';
+ctx.fillRect(x,170-h,11,h);
+ctx.fillStyle='#ffe5a1';
+for(let y=175-h;y<165;y+=9){
+ctx.fillRect(x+3,y,3,4);
+}}
+ctx.restore();
+
+for(let i=0;i<4;i++)
+line(p[i],p[(i+1)%4],'#f7eee2',5);
+
+line(iso(5,0,25),iso(5,0,95),'#fff7eb',4);
+line(iso(2,0,60),iso(8,0,60),'#fff7eb',4);
+}
+windowView();
+
+const sorted=[...furniture].sort((a,b)=>
+Number(a.posicao_x)+Number(a.posicao_z)-
+Number(b.posicao_x)-Number(b.posicao_z));
+
+for(const f of sorted){
+const x=Number(f.posicao_x);
+const z=Number(f.posicao_z);
+const c=f.cor||'#8968bc';
+
+switch(f.item){
+
+case 'sofa':
+cube(x,z,2.6,1.4,8,'#503c38');
+cube(x,z,2.6,1.4,19,c,8);
+cube(x,z,2.6,.35,28,c,19);
+cube(x,z,.3,1.4,17,c,19);
+cube(x+2.3,z,.3,1.4,17,c,19);
+cube(x+.4,z+.4,.85,.8,5,'#e6d4bd',27);
+cube(x+1.35,z+.4,.85,.8,5,'#f1e7dd',27);
+cube(x+.45,z+.12,.5,.35,15,'#e9bc72',30);
+break;
+
+case 'cama':
+cube(x,z,2.2,3,12,'#65432d');
+cube(x,z,2.2,3,10,'#fff4e7',12);
+cube(x,z+.8,2.2,2.2,6,c,22);
+cube(x+.15,z+.15,.85,.65,6,'#ffffff',22);
+cube(x+1.15,z+.15,.85,.65,6,'#ffffff',22);
+cube(x,z,2.2,.2,38,'#855b3c');
+break;
+
+case 'tv':
+cube(x,z,2.4,.9,18,'#9a6b44');
+cube(x+.9,z+.3,.6,.3,6,'#292929',18);
+cube(x+.15,z+.2,2.1,.15,34,'#151821',24);
+polygon([
+iso(x+.25,z+.37,28),
+iso(x+2.15,z+.37,28),
+iso(x+2.15,z+.37,54),
+iso(x+.25,z+.37,54)
+],'#527da6');
+break;
+
+case 'mesa':
+for(let a of [0,1.3])
+for(let b of [0,1.3])
+cube(x+a,z+b,.15,.15,28,'#765035');
+cube(x,z,1.5,1.5,5,'#d7ab78',28);
+break;
+
+case 'planta':
+cube(x,z,.65,.65,15,'#b46d50');
+cube(x+.15,z+.15,.3,.3,25,'#42683b',15);
+cube(x-.1,z,.8,.8,13,'#448b4d',30);
+cube(x+.15,z+.15,.65,.65,14,'#79b85b',40);
+break;
+
+case 'tapete':
+cube(x,z,2.5,2.5,2,c);
+cube(x+.15,z+.15,2.2,2.2,2,'#e7c9aa',2);
+cube(x+.3,z+.3,1.9,1.9,2,c,4);
+break;
+
+default:
+cube(x,z,1,1,20,c);
+}
+
+if(selected===f.id){
+const p=iso(x,z,75);
+ctx.fillStyle='#ffdf50';
+ctx.font='bold 22px Arial';
+ctx.fillText('▼',p[0],p[1]);
+}
+}
+
+if(own){
+const x=position.x,z=position.z;
+const p=[iso(x,z),iso(x+1,z),
+iso(x+1,z+1),iso(x,z+1)];
+for(let i=0;i<4;i++)
+line(p[i],p[(i+1)%4],'#ffe05b',2);
+}
+};
+
+draw();
+</script>
