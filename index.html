@@ -408,3 +408,49 @@ if((chg&&now-lastSend>250)||now-lastSend>5000){window._k=key;lastSend=now;ch.sen
 document.getElementById("demo").textContent=(Object.keys(remotes).length+1)+" ao vivo"}}
 anim5(t,dt);anim6(t,dt);ren.render(scene,cam)}loop();
 </script></body></html>
+<script>
+(function(){
+if(document.getElementById('chatSeguro'))return;
+
+const p=document.createElement('div');
+p.id='chatSeguro';
+p.style.cssText='display:none;position:fixed;right:58px;bottom:75px;width:min(260px,70vw);background:#1b1040;border:1px solid #c9a0ff;border-radius:14px;padding:12px;z-index:20;color:white;touch-action:auto';
+
+p.innerHTML=`
+<b>💬 Chat da Arena</b>
+<button id="chatFechar" style="float:right">✕</button>
+<hr>
+<p>🔒 Chat livre em preparação.</p>
+<p style="font-size:12px">
+Não compartilhe telefone, endereço ou informações pessoais.
+Respeite os outros jogadores.
+</p>
+<input disabled placeholder="Chat livre fechado"
+style="width:95%;padding:8px">
+<p style="font-size:12px">
+🐦‍⬛ Ravena: suspensão de 1 hora.<br>
+💀 Dona Morte: banimento por infração grave.
+</p>
+<button id="chatFrases">Usar frases prontas</button>
+`;
+
+document.body.appendChild(p);
+
+const cm=document.getElementById('cm');
+const original=cm.onclick;
+
+cm.onclick=function(){
+if(!me)return;
+p.style.display=p.style.display==='none'?'block':'none';
+};
+
+document.getElementById('chatFechar').onclick=function(){
+p.style.display='none';
+};
+
+document.getElementById('chatFrases').onclick=function(){
+p.style.display='none';
+if(original)original.call(cm);
+};
+})();
+</script>
