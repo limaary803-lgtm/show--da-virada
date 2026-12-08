@@ -454,3 +454,110 @@ if(original)original.call(cm);
 };
 })();
 </script>
+<script>
+(function(){
+const db=window.supabase.createClient(
+SUPABASE_URL,SUPABASE_KEY);
+
+const p=document.getElementById('chatSeguro');
+if(!p)return;
+
+p.innerHTML=`
+<b>💬 Chat da Arena</b>
+<button id="cf" style="float:right">✕</button>
+<hr>
+<div id="cs">Verificando acesso...</div>
+<div id="cl" style="height:140px;overflow:auto;
+font-size:12px;touch-action:pan-y"></div>
+<input id="ct" maxlength="200"
+placeholder="Digite sua mensagem"
+style="width:94%;padding:8px" disabled>
+<button id="ce" disabled>Enviar</button>
+<button id="cp">Frases prontas</button>
+<p style="font-size:11px">
+🐦‍⬛ Ravena: suspensão de 1 hora.<br>
+💀 Dona Morte: banimento por infração grave.
+</p>`;
+
+const el=id=>document.getElementById(id);
+const aviso=t=>el('cs').textContent=t;
+
+el('cf').onclick=()=>p.style.display='none';
+
+el('cp').onclick=()=>{
+p.style.display='none';
+el('ph').style.display='grid';
+};
+
+let ocupado=false;
+
+async function atualizar(){
+if(p.style.display==='none'||ocupado)return;
+ocupado=true;
+try{
+const s=await db.rpc('arena_status_chat');
+const ativo=!s.error&&s.data===true;
+
+el('ct').disabled=!ativo;
+el('ce').disabled=!ativo;
+
+if(!ativo){
+aviso('🔒 Chat fechado ou acesso não verificado.');
+el('cl').replaceChildren();
+return;
+}
+
+aviso('🟢 Chat disponível');
+
+const r=await db.rpc('arena_ler_chat');
+if(r.error)return;
+
+el('cl').replaceChildren();
+
+(r.data||[]).slice().reverse().forEach(m=>{
+const linha=document.createElement('div');
+linha.style.padding='5px';
+const texto=document.createElement('span');
+texto.textContent=m.instagram+': '+m.mensagem;
+linha.appendChild(texto);
+
+const b=document.createElement('button');
+b.textContent='⚑';
+b.title='Denunciar mensagem';
+b.onclick=async()=>{
+if(!confirm('Denunciar esta mensagem?'))return;
+const d=await db.rpc('arena_denunciar',
+{mid:m.id});
+alert(d.error?'Falha na denúncia':d.data);
+};
+linha.appendChild(b);
+el('cl').appendChild(linha);
+});
+}catch(e){
+aviso('Falha na conexão.');
+el('ct').disabled=true;
+el('ce').disabled=true;
+}finally{
+ocupado=false;
+}
+}
+
+el('ce').onclick=async()=>{
+const msg=el('ct').value.trim();
+if(!msg)return;
+el('ce').disabled=true;
+try{
+const r=await db.rpc('arena_chat_livre',{msg});
+aviso(r.error?'Não foi possível enviar':r.data);
+if(!r.error&&r.data==='OK'){
+el('ct').value='';
+}
+}catch(e){
+aviso('Falha no envio.');
+}
+setTimeout(atualizar,5000);
+};
+
+setInterval(atualizar,5000);
+})();
+</script>
