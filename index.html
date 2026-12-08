@@ -415,3 +415,32 @@ start = function(u) {
   return entradaOriginal(u);
 };
 </script>
+<script>
+(function(){
+function limparMultidao(){
+if(typeof scene==='undefined')return;
+
+if(typeof iBody!=='undefined'){
+[
+iBody,iHead,iHair,iLeg,
+iAL,iAR,iEL,iER,iSt
+].forEach(function(m){
+if(m)m.visible=false;
+});
+}
+
+if(typeof bots!=='undefined'){
+bots.forEach(function(b){
+b.visible=false;
+});
+}
+
+if(typeof tagS!=='undefined' && tagS){
+tagS.visible=false;
+}
+}
+
+limparMultidao();
+setInterval(limparMultidao,500);
+})();
+</script>
