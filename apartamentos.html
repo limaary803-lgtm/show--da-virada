@@ -451,3 +451,193 @@ line(p[i],p[(i+1)%4],'#ffe05b',2);
 
 draw();
 </script>
+<style>
+header{padding:8px}
+header h2{font-size:19px;margin:8px}
+main{padding:8px}
+section{padding:10px;margin:8px 0}
+button{font-size:13px;padding:10px}
+canvas{image-rendering:pixelated}
+#editor h3{margin:5px}
+#editor select{max-width:120px}
+</style>
+
+<script>
+const desenhoAnterior=draw;
+
+let avatarX=5;
+let avatarZ=5;
+let destinoX=5;
+let destinoZ=5;
+let andando=false;
+let sentado=false;
+let modoAndar=true;
+let nomeAvatar='Visitante';
+
+const controles=document.createElement('div');
+controles.style.textAlign='center';
+
+const andarBtn=document.createElement('button');
+andarBtn.textContent='🚶 Andar';
+
+const decorarBtn=document.createElement('button');
+decorarBtn.textContent='🛋️ Decorar';
+
+const sentarBtn=document.createElement('button');
+sentarBtn.textContent='🪑 Sentar';
+
+controles.append(andarBtn,decorarBtn,sentarBtn);
+cv.after(controles);
+
+andarBtn.onclick=()=>{
+modoAndar=true;
+sentado=false;
+status('Toque no chão para andar.');
+};
+
+decorarBtn.onclick=()=>{
+modoAndar=false;
+sentado=false;
+status('Escolha a posição do móvel.');
+};
+
+sentarBtn.onclick=()=>{
+const sofa=furniture.find(f=>f.item==='sofa');
+if(!sofa){
+status('Adicione um sofá primeiro.');
+return;
+}
+avatarX=Number(sofa.posicao_x)+1;
+avatarZ=Number(sofa.posicao_z)+.6;
+destinoX=avatarX;
+destinoZ=avatarZ;
+andando=false;
+sentado=true;
+draw();
+};
+
+cv.addEventListener('pointerdown',e=>{
+if(!modoAndar)return;
+
+e.stopImmediatePropagation();
+
+const r=cv.getBoundingClientRect();
+const px=(e.clientX-r.left)*640/r.width;
+const py=(e.clientY-r.top)*440/r.height;
+
+destinoX=Math.max(.5,Math.min(9.5,
+((px-320)/27+(py-100)/14)/2));
+
+destinoZ=Math.max(.5,Math.min(9.5,
+((py-100)/14-(px-320)/27)/2));
+
+sentado=false;
+andando=true;
+},true);
+
+function pixel(x,y,w,h,c){
+ctx.fillStyle=c;
+ctx.fillRect(Math.round(x),Math.round(y),w,h);
+}
+
+function personagem(){
+const p=iso(avatarX,avatarZ);
+const x=p[0],y=p[1];
+const passo=andando?
+Math.sin(Date.now()/90)*4:0;
+const altura=sentado?15:0;
+
+ctx.fillStyle='rgba(0,0,0,.25)';
+ctx.beginPath();
+ctx.ellipse(x,y,14,6,0,0,Math.PI*2);
+ctx.fill();
+
+pixel(x-9,y-19+passo,8,15,'#263449');
+pixel(x+1,y-19-passo,8,15,'#34465d');
+
+pixel(x-10,y-6+passo,10,5,'#f1f1f1');
+pixel(x+1,y-6-passo,10,5,'#ffffff');
+
+pixel(x-12,y-39-altura,24,23,'#5735bd');
+pixel(x-8,y-36-altura,16,19,'#8b63ec');
+
+pixel(x-17,y-37-altura,5,17,'#6845cc');
+pixel(x+12,y-37-altura,5,17,'#6845cc');
+
+pixel(x-17,y-23-altura,5,6,'#dba477');
+pixel(x+12,y-23-altura,5,6,'#dba477');
+
+pixel(x-12,y-62-altura,24,24,'#dba477');
+pixel(x-12,y-65-altura,24,9,'#38271e');
+pixel(x-12,y-57-altura,4,9,'#38271e');
+pixel(x+8,y-57-altura,4,9,'#38271e');
+
+pixel(x-7,y-52-altura,4,4,'#ffffff');
+pixel(x+3,y-52-altura,4,4,'#ffffff');
+
+pixel(x-5,y-52-altura,2,4,'#252525');
+pixel(x+5,y-52-altura,2,4,'#252525');
+
+pixel(x-3,y-43-altura,6,2,'#925f48');
+
+ctx.font='bold 12px Arial';
+ctx.textAlign='center';
+
+const largura=ctx.measureText(nomeAvatar).width+16;
+
+ctx.fillStyle='rgba(0,0,0,.8)';
+ctx.fillRect(x-largura/2,y-85-altura,largura,18);
+
+ctx.fillStyle='#ffffff';
+ctx.fillText(nomeAvatar,x,y-72-altura);
+ctx.textAlign='start';
+}
+
+draw=function(){
+desenhoAnterior();
+if(guest)personagem();
+};
+
+function animar(){
+if(andando){
+const dx=destinoX-avatarX;
+const dz=destinoZ-avatarZ;
+const distancia=Math.hypot(dx,dz);
+
+if(distancia<.07){
+avatarX=destinoX;
+avatarZ=destinoZ;
+andando=false;
+}else{
+avatarX+=dx/distancia*.055;
+avatarZ+=dz/distancia*.055;
+}
+draw();
+}
+requestAnimationFrame(animar);
+}
+
+async function carregarNome(){
+if(!guest)return;
+
+const r=await db.from('convidados')
+.select('instagram')
+.eq('id',guest)
+.maybeSingle();
+
+if(!r.error&&r.data){
+nomeAvatar='@'+r.data.instagram.replace(/^@/,'');
+}
+draw();
+}
+
+const homeAnterior=home;
+
+home=async function(){
+await homeAnterior();
+await carregarNome();
+};
+
+setTimeout(carregarNome,1500);
+animar();
+</script>
