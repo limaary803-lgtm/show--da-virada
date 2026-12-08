@@ -796,3 +796,43 @@ window.addEventListener('resize',melhorarImagem);
 })();
 </script>
 
+<script>
+(function(){
+
+const musica = new Audio('./countdown-to-dawn.mp3');
+musica.loop = true;
+musica.volume = 0.65;
+musica.preload = 'auto';
+
+function iniciarMusica(){
+if(typeof me === 'undefined' || !me)return;
+
+document.querySelectorAll('audio').forEach(a=>{
+if(a !== musica){
+a.pause();
+a.muted = true;
+}
+});
+
+musica.play().catch(()=>{});
+}
+
+document.addEventListener('click',iniciarMusica);
+document.addEventListener('touchend',iniciarMusica);
+
+const botao = document.createElement('button');
+botao.textContent = '🔊';
+botao.style.cssText =
+'position:fixed;top:12px;right:12px;z-index:100;background:#21143d;color:white;border:0;border-radius:10px;padding:10px;';
+
+botao.onclick = function(){
+musica.muted = !musica.muted;
+botao.textContent = musica.muted ? '🔇' : '🔊';
+};
+
+document.body.appendChild(botao);
+
+})();
+</script>
+
+
