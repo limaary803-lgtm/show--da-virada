@@ -1423,6 +1423,61 @@ ren.render=function(...args){
 })();
 </script>
 
+<script>
+(function(){
+
+// Desativa a renderização dos modelos novos.
+ren.render=THREE.WebGLRenderer.prototype.render
+||ren.render;
+
+// Restaura os personagens originais.
+function restaurar(g){
+if(!g)return;
+if(g.userData.redondoRestaurado)return;
+
+const nome=g.children.find(o=>o.isSprite);
+const original=mk(
+lookFor(g.hdl||myu||'jogador',null)
+);
+
+g.clear();
+
+original.children.slice().forEach(o=>{
+if(!o.isSprite)g.add(o);
+});
+
+g.head=original.head;
+g.aL=original.aL;
+g.aR=original.aR;
+g.legs=original.legs;
+
+if(nome)g.add(nome);
+
+g.userData.premiumReal=true;
+g.userData.redondoRestaurado=true;
+}
+
+function corrigir(){
+if(typeof me!=='undefined'&&me)
+restaurar(me);
+
+if(typeof remotes!=='undefined')
+Object.values(remotes).forEach(restaurar);
+
+if(typeof band!=='undefined')
+band.forEach(restaurar);
+
+const torcida=scene.getObjectByName(
+'Torcida superior premium');
+if(torcida)torcida.visible=false;
+}
+
+setInterval(corrigir,200);
+
+})();
+</script>
+
+
 
 
 
