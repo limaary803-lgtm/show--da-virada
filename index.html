@@ -997,6 +997,126 @@ setInterval(limpar,1000);
 })();
 </script>
 
+<script>
+(function(){
+const torcida=scene.getObjectByName('Torcida superior premium');
+if(!torcida||torcida.userData.animada)return;
+torcida.userData.animada=true;
+
+const lugares=CROWD.filter(p=>p[1]>=5.3);
+const palco=new R.Vector3(0,2,-22);
+const matriz=new R.Matrix4();
+const objeto=new R.Object3D();
+const q=new R.Quaternion();
+const base=[];
+
+torcida.children.forEach(mesh=>{
+const lista=[];
+for(let i=0;i<mesh.count;i++){
+mesh.getMatrixAt(i,matriz);
+matriz.decompose(objeto.position,q,objeto.scale);
+lista.push({
+pos:objeto.position.clone(),
+esc:objeto.scale.clone()
+});
+}
+base.push(lista);
+mesh.instanceMatrix.setUsage(R.DynamicDrawUsage);
+});
+
+// Sorrisos pixelados
+const sorriso=new R.InstancedMesh(
+new R.BoxGeometry(1,1,1),
+new R.MeshBasicMaterial({color:0xffe8dc}),
+torcida.children[0].count
+);
+torcida.add(sorriso);
+
+const total=sorriso.count;
+let ultimo=0;
+
+function animar(ms){
+requestAnimationFrame(animar);
+if(ms-ultimo<66)return;
+ultimo=ms;
+const t=ms/1000;
+
+for(let i=0;i<total;i++){
+const p=lugares[i];
+const fase=i*1.73;
+const ritmo=t*(2.4+(i%4)*.3)+fase;
+const acao=Math.floor(t/5+i)%5;
+
+let ang=Math.atan2(
+palco.x-p[0],palco.z-p[2]
+);
+
+// Conversas entre vizinhos
+if(acao===3)
+ang+=Math.sin(t*.9+fase)*.85;
+
+const salto=Math.abs(Math.sin(ritmo))*.09;
+const balanço=Math.sin(ritmo)*.045;
+
+for(let k=0;k<base.length;k++){
+const b=base[k][i];
+const mesh=torcida.children[k];
+let x=b.pos.x-p[0];
+let y=b.pos.y-p[1];
+let z=b.pos.z-p[2];
+let rz=0;
+
+// Dança, acenos e aplausos
+if([16,17,24,25].includes(k)){
+const lado=k<20?-1:1;
+let giro=lado*.25;
+if(acao===0)
+giro=lado*(.65+Math.sin(ritmo)*.4);
+if(acao===1)
+giro=lado*(2.1+Math.sin(ritmo*2)*.3);
+if(acao===2)
+giro=-lado*(.8+Math.sin(ritmo*2)*.4);
+
+const py=2.45*.65;
+const px=lado*.49*.65;
+const dx=x-px,dy=y-py;
+x=px+dx*Math.cos(giro)-dy*Math.sin(giro);
+y=py+dx*Math.sin(giro)+dy*Math.cos(giro);
+rz=giro;
+}
+
+objeto.position.set(
+p[0]+x*Math.cos(ang)+z*Math.sin(ang)+balanço,
+p[1]+y+salto,
+p[2]-x*Math.sin(ang)+z*Math.cos(ang)
+);
+objeto.rotation.set(0,ang,rz);
+objeto.scale.copy(b.esc);
+objeto.updateMatrix();
+mesh.setMatrixAt(i,objeto.matrix);
+}
+
+// Boca sorridente
+objeto.position.set(
+p[0]+Math.sin(ang)*.24+balanço,
+p[1]+1.91+salto,
+p[2]+Math.cos(ang)*.24
+);
+objeto.rotation.set(0,ang,0);
+objeto.scale.set(.09,.025,.018);
+objeto.updateMatrix();
+sorriso.setMatrixAt(i,objeto.matrix);
+}
+
+torcida.children.forEach(m=>{
+m.instanceMatrix.needsUpdate=true;
+});
+}
+requestAnimationFrame(animar);
+})();
+</script>
+
+
 
 
 
