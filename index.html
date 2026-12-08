@@ -554,3 +554,54 @@ typeof me!=='undefined'&&me?'block':'none';
 },1000);
 })();
 </script>
+<script>
+(function(){
+const campo=document.getElementById('chatFrase');
+const enviar=document.getElementById('chatEnviar');
+
+if(!campo||!enviar)return;
+
+const texto=document.createElement('input');
+texto.id='chatFrase';
+texto.type='text';
+texto.maxLength=200;
+texto.placeholder='Digite sua mensagem...';
+texto.autocomplete='off';
+texto.style.cssText='width:100%;padding:10px;box-sizing:border-box;border-radius:8px';
+
+campo.replaceWith(texto);
+
+const cliente=window.supabase.createClient(
+SUPABASE_URL,SUPABASE_KEY);
+
+texto.addEventListener('keydown',e=>{
+e.stopPropagation();
+if(e.key==='Enter')enviar.click();
+});
+
+texto.addEventListener('keyup',e=>e.stopPropagation());
+
+enviar.onclick=async function(){
+const msg=texto.value.trim();
+if(!msg||enviar.disabled)return;
+
+enviar.disabled=true;
+
+try{
+const r=await cliente.rpc(
+'arena_chat_livre',{msg:msg});
+
+document.getElementById('chatAviso').textContent=
+r.error?'Não foi possível enviar.':r.data==='OK'?'Mensagem enviada!':r.data;
+
+if(!r.error&&r.data==='OK'){
+texto.value='';
+}
+}catch(e){
+document.getElementById('chatAviso').textContent='Erro de conexão.';
+}finally{
+setTimeout(()=>enviar.disabled=false,5000);
+}
+};
+})();
+</script>
