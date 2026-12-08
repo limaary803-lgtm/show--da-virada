@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Show da Virada - Apartamentos</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#151025;color:white;font-family:Arial,sans-serif}
+header{padding:18px;background:#38216b;text-align:center}
+main{max-width:800px;margin:auto;padding:15px}
+button,select,input{padding:12px;border:0;border-radius:8px;margin:4px;font-size:15px}
+button{background:#7547df;color:white;cursor:pointer}
+button:disabled{opacity:.4}
+section{background:#251b40;padding:15px;border-radius:12px;margin:12px 0}
+canvas{width:100%;background:#201936;border-radius:12px;touch-action:none}
+#status{color:#f5ce78;white-space:pre-wrap}
+a{color:#d6baff}
+</style>
+</head>
+<body>
+<header>
+<h2>🏠 Mundo Show da Virada</h2>
+<a href="/">Voltar para a arena</a>
+</header>
+<main>
+<p id="status">Verificando acesso...</p>
+<section>
+<button id="home">Meu apartamento</button>
+<button id="visits">Visitas autorizadas</button>
+<h2 id="name">Apartamento</h2>
+<canvas id="room" width="640" height="440"></canvas>
+</section>
+<section id="editor" hidden>
+<h3>Decoração</h3>
+<select id="item">
+<option value="sofa">Sofá</option>
+<option value="cama">Cama</option>
+<option value="tv">Televisão</option>
+<option value="mesa">Mesa</option>
+<option value="planta">Planta</option>
+<option value="tapete">Tapete</option>
+</select>
+<input id="color" type="color" value="#a855f7">
+<button id="add">Adicionar móvel</button>
+<button id="remove">Remover selecionado</button>
+<p>Toque no chão para escolher a posição.</p>
+</section>
+<section>
+<h3>Visitas</h3>
+<div id="visitList"></div>
+</section>
+</main>
+<script>
+const db=supabase.createClient(
+'https://xxtyypupqhxyfmsloyuj.supabase.co',
+'sb_publishable_nk3iVmyavsn0YTzozcDkjw_Ehjf6zZ_'
+);
+const $=id=>document.getElementById(id);
+const cv=$('room'),ctx=cv.getContext('2d');
+let guest=null,room=null,furniture=[],own=false;
+let selected=null,position={x:3,z:3};
+
+function status(text){
+$('status').textContent=text;
+}
+
+function iso(x,z,y=0){
+return [320+(x-z)*27,100+(x+z)*14-y];
+}
+
+function polygon(points,color){
+ctx.fillStyle=color;
+ctx.beginPath();
+points.forEach((p,i)=>{
+if(i===0)ctx.moveTo(...p);
+else ctx.lineTo(...p);
+});
+ctx.closePath();
+ctx.fill();
+}
+
+function cube(x,z,w,d,h,color,y=0){
+const a=iso(x,z,y),b=iso(x+w,z,y);
+const c=iso(x+w,z+d,y),e=iso(x,z+d,y);
+const A=iso(x,z,y+h),B=iso(x+w,z,y+h);
+const C=iso(x+w,z+d,y+h),E=iso(x,z+d,y+h);
+polygon([b,c,C,B],'#59436c');
+polygon([e,c,C,E],'#80659b');
+polygon([A,B,C,E],color);
+}
+
+function draw(){
+ctx.clearRect(0,0,640,440);
+polygon([iso(0,0),iso(10,0),iso(10,0,100),iso(0,0,100)],'#694d92');
+polygon([iso(0,0),iso(0,10),iso(0,10,100),iso(0,0,100)],'#50386f');
+for(let x=0;x<10;x++){
+for(let z=0;z<10;z++){
+polygon([
+iso(x,z),iso(x+1,z),
+iso(x+1,z+1),iso(x,z+1)
+],(x+z)%2?'#c5a9de':'#e0c9ef');
+}}
+if(own){
+polygon([
+iso(position.x,position.z),
+iso(position.x+1,position.z),
+iso(position.x+1,position.z+1),
+iso(position.x,position.z+1)
+],'#eec44d');
+}
+const sorted=[...furniture].sort((a,b)=>
+(Number(a.posicao_x)+Number(a.posicao_z))-
+(Number(b.posicao_x)+Number(b.posicao_z)));
+for(const f of sorted){
+const x=Number(f.posicao_x);
+const z=Number(f.posicao_z);
+const c=f.cor||'#a855f7';
+switch(f.item){
+case 'sofa':
+cube(x,z,2,1,22,c);
+cube(x,z,2,.25,24,c,22);
+break;
+case 'cama':
+cube(x,z,2,2,20,c);
+cube(x,z,2,.5,8,'#ffffff',20);
+break;
+case 'tv':
+cube(x,z,2,.7,20,'#59436c');
+cube(x,z,2,.2,35,'#171717',20);
+break;
+case 'mesa':
+cube(x,z,1.5,1.5,30,c);
+break;
+case 'planta':
+cube(x,z,.7,.7,16,'#a56b45');
+cube(x,z,.9,.9,30,'#38a169',16);
+break;
+case 'tapete':
+cube(x,z,2,2,2,c);
+break;
+default:
+cube(x,z,1,1,20,c);
+}
+if(selected===f.id){
+const p=iso(x,z,65);
+ctx.fillStyle='#ffdf50';
+ctx.font='bold 18px Arial';
+ctx.fillText('▼',p[0],p[1]);
+}
+}
+}
+
+async function loadFurniture(id){
+const r=await db.from('apartamento_moveis')
+.select('*').eq('apartamento_id',id);
+if(r.error)throw r.error;
+furniture=r.data||[];
+selected=null;
+draw();
+}
+
+async function home(){
+if(!guest)return;
+const r=await db.from('apartamentos')
+.select('*').eq('proprietario_id',guest)
+.maybeSingle();
+if(r.error)throw r.error;
+if(!r.data)throw Error('Apartamento ainda não disponível.');
+room=r.data;
+own=true;
+$('name').textContent=room.nome;
+$('editor').hidden=false;
+await loadFurniture(room.id);
+status('Seu apartamento está aberto.');
+}
+
+async function visits(){
+if(!guest)return;
+const r=await db.from('apartamento_visitas')
+.select('apartamento_id')
+.eq('visitante_id',guest)
+.eq('autorizado',true);
+if(r.error)throw r.error;
+$('visitList').replaceChildren();
+if(!r.data.length){
+$('visitList').textContent='Nenhuma visita autorizada.';
+return;
+}
+for(const v of r.data){
+const b=document.createElement('button');
+b.textContent='Visitar apartamento '+v.apartamento_id;
+b.onclick=()=>run(async()=>{
+own=false;
+room=null;
+$('editor').hidden=true;
+$('name').textContent='Apartamento de amigo';
+await loadFurniture(v.apartamento_id);
+status('Modo visitante: somente leitura.');
+});
+$('visitList').appendChild(b);
+}
+}
+
+cv.addEventListener('pointerdown',e=>{
+if(!own)return;
+const r=cv.getBoundingClientRect();
+const px=(e.clientX-r.left)*640/r.width;
+const py=(e.clientY-r.top)*440/r.height;
+const x=Math.floor(((px-320)/27+(py-100)/14)/2);
+const z=Math.floor(((py-100)/14-(px-320)/27)/2);
+position={
+x:Math.max(0,Math.min(8,x)),
+z:Math.max(0,Math.min(8,z))
+};
+const f=furniture.find(f=>
+Math.floor(Number(f.posicao_x))===position.x&&
+Math.floor(Number(f.posicao_z))===position.z);
+selected=f?f.id:null;
+draw();
+});
+
+async function add(){
+if(!own||!room)return;
+const r=await db.from('apartamento_moveis').insert({
+apartamento_id:room.id,
+item:$('item').value,
+posicao_x:position.x,
+posicao_y:0,
+posicao_z:position.z,
+rotacao:0,
+cor:$('color').value
+});
+if(r.error)throw r.error;
+await loadFurniture(room.id);
+status('Móvel salvo!');
+}
+
+async function remove(){
+if(!own||!room||selected===null)return;
+const r=await db.from('apartamento_moveis')
+.delete().eq('id',selected)
+.eq('apartamento_id',room.id);
+if(r.error)throw r.error;
+await loadFurniture(room.id);
+status('Móvel removido.');
+}
+
+let busy=false;
+async function run(fn){
+if(busy)return;
+busy=true;
+try{await fn();}
+catch(e){status(e.message||'Erro de conexão.');}
+finally{busy=false;}
+}
+
+$('home').onclick=()=>run(home);
+$('visits').onclick=()=>run(visits);
+$('add').onclick=()=>run(add);
+$('remove').onclick=()=>run(remove);
+
+run(async()=>{
+draw();
+const r=await db.auth.getSession();
+if(r.error)throw r.error;
+if(!r.data.session){
+status('Acesso pendente: entre com uma identidade autenticada.');
+return;
+}
+const g=await db.rpc('meu_convidado_id');
+if(g.error)throw g.error;
+if(!g.data){
+status('Seu ingresso ainda não está vinculado à sua identidade.');
+return;
+}
+guest=g.data;
+await home();
+});
+</script>
+</body>
+  </html>
