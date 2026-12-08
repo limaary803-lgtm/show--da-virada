@@ -605,3 +605,117 @@ setTimeout(()=>enviar.disabled=false,5000);
 };
 })();
 </script>
+<script>
+(function(){
+const banco=window.supabase.createClient(
+SUPABASE_URL,SUPABASE_KEY);
+
+let canalBaloes=null;
+
+function normalizar(s){
+return String(s||'').replace(/^@/,'').toLowerCase();
+}
+
+function mostrarBalao(m){
+if(!m||!m.mensagem)return;
+
+const nome=normalizar(m.instagram);
+let avatar=null;
+
+if(typeof me!=='undefined'&&me&&
+normalizar(myu)===nome){
+avatar=me;
+}else{
+for(const id in remotes){
+if(normalizar(remotes[id].hdl)===nome){
+avatar=remotes[id];
+break;
+}
+}
+}
+
+if(!avatar)return;
+
+const c=document.createElement('canvas');
+c.width=1024;
+c.height=512;
+const x=c.getContext('2d');
+
+x.font='bold 36px Arial';
+const palavras=m.mensagem.split(/\s+/);
+const linhas=[];
+let linha='';
+
+for(const p of palavras){
+if(x.measureText(linha+' '+p).width>940&&linha){
+linhas.push(linha);
+linha=p;
+}else{
+linha+=(linha?' ':'')+p;
+}
+}
+if(linha)linhas.push(linha);
+
+const altura=Math.min(480,linhas.length*46+32);
+
+x.fillStyle='#ffffff';
+x.fillRect(10,10,1004,altura);
+
+x.fillStyle='#222222';
+x.textAlign='center';
+
+linhas.slice(0,9).forEach((l,i)=>{
+x.fillText(l,512,48+i*46,940);
+});
+
+const textura=new THREE.CanvasTexture(c);
+const material=new THREE.SpriteMaterial({
+map:textura,
+transparent:true,
+depthTest:false
+});
+
+const balao=new THREE.Sprite(material);
+balao.scale.set(5,2.5,1);
+balao.position.set(0,4.8,0);
+balao.renderOrder=30;
+avatar.add(balao);
+
+const inicio=performance.now();
+
+function subir(){
+const tempo=(performance.now()-inicio)/1000;
+
+if(tempo>=6){
+avatar.remove(balao);
+material.dispose();
+textura.dispose();
+return;
+}
+
+balao.position.y=4.8+tempo*.35;
+material.opacity=Math.min(1,6-tempo);
+requestAnimationFrame(subir);
+}
+
+subir();
+}
+
+async function conectar(){
+if(canalBaloes||!me)return;
+
+const r=await banco.auth.getSession();
+if(!r.data.session)return;
+
+canalBaloes=banco.channel('baloes-oficiais')
+.on('postgres_changes',{
+event:'INSERT',
+schema:'public',
+table:'arena_chat'
+},e=>mostrarBalao(e.new))
+.subscribe();
+}
+
+setInterval(conectar,2000);
+})();
+                   </script>
