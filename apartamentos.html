@@ -632,6 +632,176 @@ draw();
 }
 
 const homeAnterior=home;
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const R = window.THREE;
+if(!R)return;
+
+const hair=[0x17171c,0x6b3b1f,0xff7ab8,0x2a62e8,0xf07a1a,0xc9ccd6,0xf3eed0,0x8a2be2];
+const out=[0xe53935,0x1e88e5,0x43a047,0xfdd835,0x8e24aa,0xfb8c00,0x00acc1,0xf06292];
+const skin=[0xf2b690,0xd9966b,0xa86a3d,0xffd6b3];
+const pants=[0x1b1b1b,0x263238,0x1c2a55,0xf4f1f8];
+
+let u=(localStorage.getItem('sdv_usuario')||'').replace(/^@/,'').toLowerCase();
+let lk={};
+try{
+lk=JSON.parse(localStorage.getItem('sdv_look')||'{}')||{};
+}catch(e){}
+
+let h=0;
+for(const c of u)h=(h*31+c.charCodeAt(0))>>>0;
+
+const pick=(a,i,d)=>Number.isInteger(i)&&i>=0?a[i%a.length]:a[d];
+
+const colors={
+hair:pick(hair,lk.hair,h%8),
+out:pick(out,lk.out,(h>>>3)%8),
+skin:pick(skin,lk.skin,(h>>>8)%4),
+pants:pick(pants,lk.pants,0)
+};
+
+let renderer;
+try{
+renderer=new R.WebGLRenderer({
+alpha:true,
+antialias:true,
+preserveDrawingBuffer:true
+});
+}catch(e){return;}
+
+renderer.setSize(200,240);
+renderer.setClearColor(0,0);
+
+const scene=new R.Scene();
+scene.add(new R.HemisphereLight(0xffffff,0x777788,1.1));
+
+const light=new R.DirectionalLight(0xffffff,.7);
+light.position.set(3,6,5);
+scene.add(light);
+
+const camera=new R.OrthographicCamera(-1.8,1.8,2.16,-2.16,.1,50);
+camera.position.set(3,3,8);
+camera.lookAt(0,1.55,0);
+
+const g=new R.Group();
+scene.add(g);
+
+function mesh(geo,c,x,y,z,parent=g){
+const m=new R.Mesh(geo,new R.MeshLambertMaterial({color:c}));
+m.position.set(x,y,z);
+parent.add(m);
+return m;
+}
+
+function box(w,h,d,c,x,y,z,p=g){
+return mesh(new R.BoxGeometry(w,h,d),c,x,y,z,p);
+}
+
+box(.95,1.1,.55,colors.out,0,1.25,0);
+
+const hd=new R.Group();
+hd.position.y=2.3;
+g.add(hd);
+
+mesh(new R.SphereGeometry(.62,20,16),colors.skin,0,0,0,hd);
+
+const hr=mesh(new R.SphereGeometry(.67,20,16,0,6.283,0,1.8),colors.hair,0,0,0,hd);
+hr.rotation.x=-.22;
+
+if(lk.hs===2)hr.visible=false;
+if(lk.hs===1)hr.scale.setScalar(1.22);
+
+for(const x of [-.22,.22]){
+const e=mesh(new R.SphereGeometry(1,8,8),0x111111,x,-.04,.59,hd);
+e.scale.set(.07,.11,.05);
+box(.24,.06,.05,0x17171c,x,.18,.6,hd);
+}
+
+if(lk.acc==='glasses')
+box(.8,.18,.06,0x050505,0,-.04,.61,hd);
+
+if(lk.acc==='cap'){
+mesh(new R.SphereGeometry(.7,16,10,0,6.283,0,1.5),0xe53935,0,.12,0,hd);
+box(.9,.06,.5,0xb71c1c,0,.3,.62,hd);
+}
+
+if(lk.acc==='phones'){
+mesh(new R.TorusGeometry(.72,.06,8,20,Math.PI),0x222222,0,0,0,hd);
+for(const s of [-1,1]){
+const e=mesh(new R.CylinderGeometry(.2,.2,.14,12),0x222222,s*.72,0,0,hd);
+e.rotation.z=Math.PI/2;
+}
+}
+
+if(lk.acc==='crown'){
+mesh(new R.CylinderGeometry(.5,.45,.3,8),0xffd54a,0,.78,0,hd);
+for(let a=0;a<5;a++){
+mesh(new R.ConeGeometry(.1,.25,6),0xffd54a,Math.cos(a*1.2566)*.42,1,Math.sin(a*1.2566)*.42,hd);
+}
+}
+
+const arms=[],legs=[];
+
+for(const s of [-1,1]){
+const a=new R.Group();
+a.position.set(s*.62,1.75,0);
+g.add(a);
+arms.push(a);
+
+box(.24,.85,.26,colors.out,0,-.38,0,a);
+mesh(new R.SphereGeometry(.17,10,8),colors.skin,0,-.85,0,a);
+
+const l=new R.Group();
+l.position.set(s*.25,.7,0);
+g.add(l);
+legs.push(l);
+
+box(.32,.7,.34,colors.pants,0,-.35,0,l);
+box(.36,.16,.5,0xffffff,0,-.72,.07,l);
+}
+
+personagem=function(){
+const p=iso(avatarX,avatarZ);
+const x=p[0],y=p[1];
+
+const phase=andando?Math.sin(performance.now()/100)*.6:0;
+
+legs.forEach((l,i)=>{
+l.rotation.x=sentado?-1.4:phase*(i?1:-1);
+});
+
+arms.forEach((a,i)=>{
+a.rotation.x=phase*(i?-1:1);
+});
+
+if(andando){
+g.rotation.y=Math.atan2(destinoX-avatarX,destinoZ-avatarZ);
+}
+
+renderer.render(scene,camera);
+
+const lift=sentado?25:0;
+ctx.drawImage(renderer.domElement,x-40,y-84-lift,80,96);
+
+const name=nomeAvatar!=='Visitante'?nomeAvatar:(u?'@'+u:'Visitante');
+
+ctx.font='bold 12px Arial';
+ctx.textAlign='center';
+
+const w=ctx.measureText(name).width+14;
+
+ctx.fillStyle='#171322';
+ctx.fillRect(x-w/2,y-85-lift,w,18);
+
+ctx.fillStyle='#ffffff';
+ctx.fillText(name,x,y-72-lift);
+ctx.textAlign='start';
+};
+
+draw();
+})();
+</script>
 
 home=async function(){
 await homeAnterior();
