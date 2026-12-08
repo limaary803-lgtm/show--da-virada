@@ -6,62 +6,156 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Show da Virada 3D</title>
 <style>
-body{margin:0;overflow:hidden;background:#101025;font-family:Arial;touch-action:none}
-#titulo{position:fixed;top:15px;width:100%;text-align:center;color:gold;font-size:24px;font-weight:bold;z-index:2;pointer-events:none}
-#controle{position:fixed;bottom:25px;left:20px;display:grid;grid-template-columns:repeat(3,55px);gap:5px;z-index:2}
-button{height:55px;background:#222244dd;color:white;border:1px solid #aaa;border-radius:12px;font-size:22px;touch-action:none}
-#camera{position:fixed;bottom:30px;right:15px;z-index:2;font-size:14px}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#101025;font-family:Arial;color:white}
+#titulo{position:fixed;top:12px;width:100%;text-align:center;color:gold;font-size:23px;font-weight:bold;pointer-events:none;z-index:2}
+#controle{position:fixed;bottom:25px;left:15px;display:grid;grid-template-columns:repeat(3,50px);gap:5px;z-index:2;touch-action:none}
+button{padding:12px;background:#292044;color:white;border:1px solid #777;border-radius:12px;font-weight:bold;cursor:pointer}
+#controle button{height:50px;font-size:22px;touch-action:none}
+#camera{position:fixed;bottom:25px;right:15px;z-index:2}
+#editar{position:fixed;top:55px;right:12px;z-index:3}
+#painel{position:fixed;bottom:0;left:0;width:100%;max-height:55dvh;overflow:auto;background:#171329f5;border-radius:22px 22px 0 0;padding:16px;z-index:5}
+#painel h2{color:gold;margin:5px 0 12px}
+.opcoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:13px}
+select,input{width:100%;padding:8px;margin-top:5px;background:#292044;color:white;border:1px solid #777;border-radius:8px}
+input[type=color]{height:40px}
+#salvar{background:gold;color:#171329;width:100%;margin-top:12px}
+#status{font-size:13px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div id="titulo">SHOW DA VIRADA</div>
-<div id="controle">
+<div id="titulo">SHOW DA VIRADA 2026</div>
+
+<button id="editar" hidden>👕 MEU AVATAR</button>
+
+<div id="controle" hidden>
 <span></span><button data-d="up">▲</button><span></span>
 <button data-d="left">◀</button>
 <button data-d="down">▼</button>
 <button data-d="right">▶</button>
 </div>
-<button id="camera">CÂMERA</button>
+
+<button id="camera" hidden>CÂMERA</button>
+
+<section id="painel" hidden>
+<h2>Crie seu personagem</h2>
+<div class="opcoes">
+
+<label>Personagem
+<select id="genero">
+<option value="masculino">Masculino</option>
+<option value="feminino">Feminino</option>
+</select>
+</label>
+
+<label>Acessório
+<select id="acessorio">
+<option value="capuz">Capuz</option>
+<option value="bone">Boné</option>
+<option value="fone">Fone de ouvido</option>
+<option value="nenhum">Nenhum</option>
+</select>
+</label>
+
+<label>Cor da pele
+<input type="color" id="pele" value="#d9a276">
+</label>
+
+<label>Cor do cabelo
+<input type="color" id="cabelo" value="#332211">
+</label>
+
+<label>Cor do moletom
+<input type="color" id="roupa" value="#7939cf">
+</label>
+
+<label>Cor da calça
+<input type="color" id="calca" value="#202033">
+</label>
+
+<label>Cor do tênis
+<input type="color" id="tenis" value="#ffffff">
+</label>
+
+<label>Detalhes da roupa
+<input type="color" id="detalhe" value="#ffd700">
+</label>
+
+</div>
+<button id="salvar">SALVAR E ENTRAR NA ARENA</button>
+<p id="status" role="status"></p>
+</section>
+
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { createClient as criarClienteAcesso } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const acessoArena = criarClienteAcesso(
-  'https://xxtyypupqhxyfmsloyuj.supabase.co',
-  'sb_publishable_nk3iVmyavsn0YTzozcDkjw_Ehjf6zZ_'
+const db=createClient(
+'https://xxtyypupqhxyfmsloyuj.supabase.co',
+'sb_publishable_nk3iVmyavsn0YTzozcDkjw_Ehjf6zZ_'
 );
 
-try {
-  const { data, error } = await acessoArena.rpc('tem_ingresso');
+const $=id=>document.getElementById(id);
 
-  if (error || data !== true) {
-    throw new Error('Acesso negado');
-  }
-} catch {
-  window.location.replace('index.html');
-  throw new Error('Ingresso necessário');
+let perfil;
+
+try{
+const acesso=await db.rpc('tem_ingresso');
+if(acesso.error||acesso.data!==true)
+throw new Error('Ingresso necessário');
+
+const resultado=await db.rpc('meu_personagem');
+if(resultado.error||!resultado.data)
+throw new Error('Perfil indisponível');
+
+perfil=resultado.data;
+}catch(e){
+location.replace('index.html');
+throw e;
 }
+
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x101025);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,300);
-const renderer=new THREE.WebGLRenderer({antialias:true});
+
+const camera=new THREE.PerspectiveCamera(
+65,innerWidth/innerHeight,.1,300
+);
+
+const renderer=new THREE.WebGLRenderer({
+antialias:true
+});
+
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x555577,2));
+scene.add(new THREE.HemisphereLight(
+0xffffff,0x555577,2
+));
+
 const luz=new THREE.DirectionalLight(0xffffff,2);
 luz.position.set(15,40,20);
 scene.add(luz);
 
+const geometria=new THREE.BoxGeometry(1,1,1);
+const materiais=new Map();
+
 function bloco(w,h,d,x,y,z,c,p=scene){
-const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c}));
+if(!materiais.has(c)){
+materiais.set(c,new THREE.MeshStandardMaterial({color:c}));
+}
+const m=new THREE.Mesh(geometria,materiais.get(c));
+m.scale.set(w,h,d);
 m.position.set(x,y,z);
 p.add(m);
 return m;
 }
 
-bloco(100,1,100,0,-0.5,0,0x414858);
+// ARENA ORIGINAL
+
+bloco(100,1,100,0,-.5,0,0x414858);
 bloco(30,2,12,0,1,-35,0x171717);
 bloco(30,13,1,0,7,-41,0x222233);
 
@@ -69,6 +163,7 @@ const tela=document.createElement('canvas');
 tela.width=1024;
 tela.height=512;
 const ctx=tela.getContext('2d');
+
 ctx.fillStyle='#080820';
 ctx.fillRect(0,0,1024,512);
 ctx.textAlign='center';
@@ -79,110 +174,385 @@ ctx.fillStyle='white';
 ctx.font='55px Arial';
 ctx.fillText('31 DE DEZEMBRO',512,310);
 
-const painel=new THREE.Mesh(new THREE.PlaneGeometry(24,12),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(tela)}));
-painel.position.set(0,8,-40.4);
-scene.add(painel);
+const painelPalco=new THREE.Mesh(
+new THREE.PlaneGeometry(24,12),
+new THREE.MeshBasicMaterial({
+map:new THREE.CanvasTexture(tela)
+})
+);
+
+painelPalco.position.set(0,8,-40.4);
+scene.add(painelPalco);
 
 for(const x of [-16,16]){
 bloco(2,15,2,x,7.5,-35,0x333333);
 for(let i=0;i<5;i++){
-const c=i%2?0xff00aa:0x00ccff;
-const lamp=bloco(1.5,0.7,1,x,4+i*2,-33.8,c);
-lamp.material.emissive.set(c);
+bloco(1.5,.7,1,x,4+i*2,-33.8,
+i%2?0xff00aa:0x00ccff);
 }
 }
 
 for(const lado of [-1,1]){
 for(let i=0;i<7;i++){
-bloco(3,1+i*0.7,60,lado*(26+i*3),(1+i*0.7)/2,0,i%2?0x3344aa:0x5566cc);
+bloco(3,1+i*.7,60,
+lado*(26+i*3),(1+i*.7)/2,0,
+i%2?0x3344aa:0x5566cc);
 }
 }
 
-bloco(24,1.2,12,0,0.6,35,0xb58a20);
+bloco(24,1.2,12,0,.6,35,0xb58a20);
+
 for(let i=0;i<6;i++){
 bloco(2,1.4,2,-9+i*3.5,1.9,35,0xffffff);
 }
 
-function boneco(cor,pele){
+// AVATAR CASUAL 3D
+
+function criarAvatar(a){
+const g=new THREE.Group();
+
+const pele=a.pele;
+const roupa=a.roupa;
+const cabelo=a.cabelo;
+const calca=a.calca;
+const tenis=a.tenis;
+const detalhe=a.detalhe;
+
+// Cabeça quadrada
+bloco(.84,.82,.78,0,2.18,0,pele,g);
+
+// Cabelo
+bloco(.88,.22,.82,0,2.65,0,cabelo,g);
+bloco(.88,.3,.18,0,2.48,-.34,cabelo,g);
+
+if(a.genero==='feminino'){
+bloco(.19,.72,.55,-.4,2.12,-.1,cabelo,g);
+bloco(.19,.72,.55,.4,2.12,-.1,cabelo,g);
+}
+
+// Olhos e boca
+bloco(.11,.12,.035,-.17,2.22,.4,0x222222,g);
+bloco(.11,.12,.035,.17,2.22,.4,0x222222,g);
+bloco(.18,.035,.035,0,1.99,.4,0x773f32,g);
+
+// Moletom
+bloco(.83,.9,.55,0,1.31,0,roupa,g);
+bloco(.045,.42,.04,-.1,1.48,.29,detalhe,g);
+bloco(.045,.42,.04,.1,1.48,.29,detalhe,g);
+bloco(.42,.18,.06,0,1.06,.3,detalhe,g);
+
+// Braços
+for(const lado of [-1,1]){
+bloco(.29,.68,.36,lado*.56,1.38,0,roupa,g);
+bloco(.29,.24,.33,lado*.56,.94,0,pele,g);
+}
+
+// Calças e tênis
+for(const lado of [-1,1]){
+bloco(.36,.68,.42,lado*.22,.51,0,calca,g);
+bloco(.4,.2,.62,lado*.22,.12,.1,tenis,g);
+bloco(.41,.06,.63,lado*.22,.035,.1,detalhe,g);
+}
+
+if(a.acessorio==='capuz'){
+bloco(.99,.17,.94,0,2.81,0,roupa,g);
+bloco(.14,.87,.92,-.47,2.32,-.03,roupa,g);
+bloco(.14,.87,.92,.47,2.32,-.03,roupa,g);
+bloco(.93,.88,.15,0,2.32,-.43,roupa,g);
+bloco(.13,.75,.07,-.43,2.34,.46,detalhe,g);
+bloco(.13,.75,.07,.43,2.34,.46,detalhe,g);
+}
+
+if(a.acessorio==='bone'){
+bloco(.94,.23,.87,0,2.75,0,roupa,g);
+bloco(.85,.08,.5,0,2.62,.55,detalhe,g);
+}
+
+if(a.acessorio==='fone'){
+bloco(1.03,.12,.25,0,2.81,0,detalhe,g);
+for(const lado of [-1,1]){
+bloco(.2,.45,.42,lado*.48,2.3,0,roupa,g);
+}
+}
+
+return g;
+}
+
+function nomeAvatar(nome){
+const c=document.createElement('canvas');
+c.width=512;
+c.height=100;
+const x=c.getContext('2d');
+x.fillStyle='#151020dd';
+x.fillRect(0,0,512,100);
+x.fillStyle='white';
+x.textAlign='center';
+x.font='bold 34px Arial';
+x.fillText(nome,256,62,480);
+
+const sprite=new THREE.Sprite(
+new THREE.SpriteMaterial({
+map:new THREE.CanvasTexture(c),
+depthTest:false
+})
+);
+sprite.scale.set(3.4,.66,1);
+sprite.position.y=3.35;
+return sprite;
+}
+
+const campos=[
+'genero','acessorio','pele','cabelo',
+'roupa','calca','tenis','detalhe'
+];
+
+for(const campo of campos){
+if(perfil.aparencia?.[campo]){
+$(campo).value=perfil.aparencia[campo];
+}
+}
+
+function aparencia(){
+return Object.fromEntries(
+campos.map(c=>[c,$(c).value])
+);
+}
+
+const jogador=new THREE.Group();
+scene.add(jogador);
+
+jogador.position.set(
+perfil.aparencia?THREE.MathUtils.clamp(Number(perfil.x)||0,-23,23):0,
+0,
+perfil.aparencia?THREE.MathUtils.clamp(Number(perfil.z)||0,-28,28):15
+);
+
+let modelo;
+const etiqueta=nomeAvatar(
+'@'+perfil.instagram.replace(/^@+/,'')
+);
+jogador.add(etiqueta);
+
+function atualizarAvatar(){
+if(modelo)jogador.remove(modelo);
+modelo=criarAvatar(aparencia());
+jogador.add(modelo);
+}
+
+atualizarAvatar();
+
+for(const campo of campos){
+$(campo).addEventListener('input',atualizarAvatar);
+}
+
+// FIGURANTES SIMULADOS
+
+const publico=[];
+const cores=[
+0xff4444,0x33aaff,0xffcc00,
+0x44dd66,0xaa44ff,0xffffff
+];
+
+function figurante(cor,pele){
 const g=new THREE.Group();
 bloco(.75,.75,.75,0,2.05,0,pele,g);
 bloco(.78,.2,.78,0,2.48,0,0x332211,g);
 bloco(.8,.9,.45,0,1.2,0,cor,g);
-bloco(.25,.8,.3,-.55,1.2,0,pele,g);
-bloco(.25,.8,.3,.55,1.2,0,pele,g);
-bloco(.34,.75,.4,-.22,.38,0,0x222244,g);
-bloco(.34,.75,.4,.22,.38,0,0x222244,g);
+for(const lado of [-1,1]){
+bloco(.25,.8,.3,lado*.55,1.2,0,pele,g);
+bloco(.34,.75,.4,lado*.22,.38,0,0x222244,g);
+}
 scene.add(g);
 return g;
 }
 
-const jogador=boneco(0xffcc00,0xd9a276);
-jogador.position.set(0,0,15);
-
-const publico=[];
-const cores=[0xff4444,0x33aaff,0xffcc00,0x44dd66,0xaa44ff,0xffffff];
-
 for(let i=0;i<180;i++){
-const p=boneco(cores[i%6],i%3===0?0x8b5533:0xe0b18a);
-p.position.set((Math.random()-.5)*44,0,-25+Math.random()*33);
+const p=figurante(
+cores[i%6],
+i%3===0?0x8b5533:0xe0b18a
+);
+p.position.set(
+(Math.random()-.5)*44,
+0,-25+Math.random()*33
+);
 publico.push(p);
 }
 
+// PERSONALIZAÇÃO E SALVAMENTO
+
+let editando=!perfil.aparencia;
+let modo=0;
+let salvando=false;
+
+function mostrarEditor(){
+editando=true;
+$('painel').hidden=false;
+$('controle').hidden=true;
+$('camera').hidden=true;
+$('editar').hidden=true;
+}
+
+function mostrarArena(){
+editando=false;
+$('painel').hidden=true;
+$('controle').hidden=false;
+$('camera').hidden=false;
+$('editar').hidden=false;
+jogador.rotation.y=0;
+}
+
+$('editar').onclick=mostrarEditor;
+
+if(editando)mostrarEditor();
+else mostrarArena();
+
+$('salvar').onclick=async()=>{
+if(salvando)return;
+salvando=true;
+$('salvar').disabled=true;
+$('status').textContent='Salvando personagem...';
+
+try{
+const r=await db.rpc('salvar_personagem',{
+p_aparencia:aparencia()
+});
+
+if(r.error||r.data!==true)
+throw r.error||new Error('Salvamento recusado');
+
+$('status').textContent='Personagem salvo!';
+mostrarArena();
+
+}catch(e){
+console.error(e);
+$('status').textContent=
+'Não foi possível salvar. Tente novamente.';
+}finally{
+salvando=false;
+$('salvar').disabled=false;
+}
+};
+
+// CONTROLES
+
 const teclas={};
+
 document.querySelectorAll('[data-d]').forEach(b=>{
 const d=b.dataset.d;
 b.onpointerdown=e=>{
 b.setPointerCapture(e.pointerId);
 teclas[d]=true;
 };
-b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>teclas[d]=false;
+b.onpointerup=b.onpointercancel=
+b.onlostpointercapture=()=>teclas[d]=false;
 });
 
-const mapa={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
-addEventListener('keydown',e=>{if(mapa[e.key])teclas[mapa[e.key]]=true});
-addEventListener('keyup',e=>{if(mapa[e.key])teclas[mapa[e.key]]=false});
+const mapa={
+ArrowUp:'up',ArrowDown:'down',
+ArrowLeft:'left',ArrowRight:'right',
+w:'up',s:'down',a:'left',d:'right'
+};
 
-let modo=0;
-document.getElementById('camera').onclick=()=>modo=(modo+1)%3;
+addEventListener('keydown',e=>{
+if(!editando&&mapa[e.key])
+teclas[mapa[e.key]]=true;
+});
+
+addEventListener('keyup',e=>{
+if(mapa[e.key])teclas[mapa[e.key]]=false;
+});
+
+addEventListener('blur',()=>{
+for(const k in teclas)teclas[k]=false;
+});
+
+$('camera').onclick=()=>modo=(modo+1)%3;
+
+let posicaoAlterada=false;
+let enviandoPosicao=false;
+
+setInterval(async()=>{
+if(editando||!posicaoAlterada||enviandoPosicao)return;
+
+enviandoPosicao=true;
+posicaoAlterada=false;
+
+try{
+const r=await db.rpc('salvar_posicao',{
+p_x:jogador.position.x,
+p_y:0,
+p_z:jogador.position.z
+});
+
+if(r.error||r.data!==true)
+posicaoAlterada=true;
+
+}catch{
+posicaoAlterada=true;
+}finally{
+enviandoPosicao=false;
+}
+},5000);
+
+// ANIMAÇÃO E CÂMERAS
 
 const clock=new THREE.Clock();
 
 function animar(){
 requestAnimationFrame(animar);
+
 const dt=Math.min(clock.getDelta(),.05);
 const t=clock.elapsedTime;
+const p=jogador.position;
+
 let x=0,z=0;
+
+if(!editando){
 if(teclas.up)z--;
 if(teclas.down)z++;
 if(teclas.left)x--;
 if(teclas.right)x++;
+}
 
 if(x||z){
 const n=Math.hypot(x,z);
-jogador.position.x=THREE.MathUtils.clamp(jogador.position.x+x/n*8*dt,-23,23);
-jogador.position.z=THREE.MathUtils.clamp(jogador.position.z+z/n*8*dt,-28,28);
+p.x=THREE.MathUtils.clamp(
+p.x+x/n*8*dt,-23,23
+);
+p.z=THREE.MathUtils.clamp(
+p.z+z/n*8*dt,-28,28
+);
 jogador.rotation.y=Math.atan2(x,z);
-jogador.position.y=Math.abs(Math.sin(t*12))*.12;
-}else jogador.position.y=0;
+p.y=Math.abs(Math.sin(t*12))*.12;
+posicaoAlterada=true;
+}else p.y=0;
 
-publico.forEach((p,i)=>{
-p.position.y=Math.abs(Math.sin(t*3+i))*.18;
-p.rotation.y=Math.PI+Math.sin(t*2+i)*.15;
+publico.forEach((b,i)=>{
+b.position.y=Math.abs(Math.sin(t*3+i))*.18;
+b.rotation.y=Math.PI+Math.sin(t*2+i)*.15;
 });
 
-const p=jogador.position;
-if(modo===0){
+if(editando){
+jogador.rotation.y+=dt*.65;
+camera.position.set(p.x,p.y+2.6,p.z+6);
+camera.lookAt(p.x,p.y+.4,p.z);
+
+}else if(modo===0){
 camera.position.set(p.x+8,p.y+9,p.z+13);
 camera.lookAt(p.x,1.5,p.z-4);
+
 }else if(modo===1){
 camera.position.set(0,75,65);
 camera.lookAt(0,0,-8);
+
 }else{
-camera.position.set(p.x,p.y+2.5,p.z+.5);
+camera.position.set(p.x,p.y+2.5,p.z-.6);
 camera.lookAt(p.x,2,p.z-15);
 }
+
 renderer.render(scene,camera);
 }
+
 animar();
 
 addEventListener('resize',()=>{
@@ -190,14 +560,7 @@ camera.aspect=innerWidth/innerHeight;
 camera.updateProjectionMatrix();
 renderer.setSize(innerWidth,innerHeight);
 });
-</script>
- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script>
-window.arenaDB = window.supabase.createClient(
-  'https://xxtyypupqhxyfmsloyuj.supabase.co',
-  'sb_publishable_nk3iVmyavsn0YTzozcDkjw_Ehjf6zZ_'
-);
-</script> 
+</script>
 </body>
 </html>
