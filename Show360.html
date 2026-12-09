@@ -459,6 +459,22 @@ controls.innerHTML='<div style="pointer-events:auto;text-align:center"><button d
 controls.style.userSelect='none';controls.style.webkitUserSelect='none';controls.style.webkitTouchCallout='none';controls.addEventListener('contextmenu',e=>e.preventDefault());document.body.appendChild(controls);
 const toggle=document.createElement('button');toggle.textContent='🚁 Drone livre';toggle.style.cssText='position:fixed;right:12px;top:145px;z-index:9;padding:10px';document.body.appendChild(toggle);
 const oldShow=showCamera,oldCam=camUpdate,oldTags=updateGuestTags;
+const watching=new Map(), lookCandidates=[], lookQ=new R.Quaternion(), lookIdentity=new R.Quaternion(), lookTarget=new R.Vector3(), lookForward=new R.Vector3(0,0,-1), lookOffset=new R.Vector3(), lookMatrix=new R.Matrix4(), lookScale=new R.Vector3(), lookCenter=new R.Vector3();
+for(let i=0;i<NF;i++)if(((i*2654435761)>>>0)%100<22)lookCandidates.push(i);
+let lookScan=0;
+function crowdLook(dt){
+lookScan-=dt;
+if(lookScan<=0){lookScan=.2;if(flying)for(const i of lookCandidates){const p=CROWD[i],dy=pos.y-p[1]-2.3;if(dy>1&&dy<28&&Math.hypot(pos.x-p[0],pos.z-p[2])<11&&!watching.has(i))watching.set(i,{q:new R.Quaternion()})}}
+let changed=false;
+watching.forEach((s,i)=>{const p=CROWD[i],dy=pos.y-p[1]-2.3,dx=pos.x-p[0],dz=pos.z-p[2],near=flying&&dy>1&&dy<30&&Math.hypot(dx,dz)<13;
+if(near){lookTarget.set(dx,Math.min(dy,Math.max(1,Math.hypot(dx,dz))*2.5),dz).normalize();lookQ.setFromUnitVectors(lookForward,lookTarget)}else lookQ.copy(lookIdentity);
+s.q.slerp(lookQ,Math.min(1,dt*3));if(!near&&s.q.angleTo(lookIdentity)<.015){s.q.identity();watching.delete(i)}
+lookCenter.set(p[0],p[1]+2.3,p[2]);
+[[iHead,0,0,0,.62,.62,.62],[iHair,0,.06,0,.66,.66,.66],[iEL,-.22,-.04,-.6,.14,.2,.08],[iER,.22,-.04,-.6,.14,.2,.08]].forEach(a=>{lookOffset.set(a[1],a[2],a[3]).applyQuaternion(s.q).add(lookCenter);lookScale.set(a[4],a[5],a[6]);lookMatrix.compose(lookOffset,s.q,lookScale);a[0].setMatrixAt(i,lookMatrix)});changed=true});
+if(changed)[iHead,iHair,iEL,iER].forEach(m=>m.instanceMatrix.needsUpdate=true);
+}
+const oldAnim6=anim6;anim6=function(t,dt){oldAnim6(t,dt);crowdLook(dt)};
+
 function flight(t,dt){
 const x=(held.d?1:0)-(held.a?1:0),z=(held.w?1:0)-(held.s?1:0),y=(held.up?1:0)-(held.down?1:0);
 pos.x=clamp(pos.x+(Math.cos(heading)*x+Math.sin(heading)*z)*speed*dt,-155,155);
