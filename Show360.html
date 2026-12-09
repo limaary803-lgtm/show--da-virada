@@ -448,5 +448,38 @@ function autoQuality(){qualityFrames++;var now=performance.now(),elapsed=now-qua
 var shadowCanvas=document.createElement("canvas");shadowCanvas.width=shadowCanvas.height=64;var shctx=shadowCanvas.getContext("2d"),grad=shctx.createRadialGradient(32,32,3,32,32,31);grad.addColorStop(0,"rgba(0,0,0,.55)");grad.addColorStop(1,"rgba(0,0,0,0)");shctx.fillStyle=grad;shctx.fillRect(0,0,64,64);var shadowTex=new R.CanvasTexture(shadowCanvas),shadowGeo=new R.PlaneGeometry(1.3,1.1);shadowGeo.rotateX(-Math.PI/2);var contactShadows=new R.InstancedMesh(shadowGeo,new R.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}),NF);var smat=new R.Matrix4();for(var si=0;si<NF;si++){var pp=CROWD[si];smat.makeTranslation(pp[0],pp[1]+.035,pp[2]);contactShadows.setMatrixAt(si,smat)}scene.add(contactShadows);
 // Pulseiras luminosas instanciadas: uma única chamada de desenho.
 var wristGeo=new R.BoxGeometry(1,1,1);wristGeo.setAttribute("aPh",new R.InstancedBufferAttribute(PH,1));wristGeo.setAttribute("aAmp",new R.InstancedBufferAttribute(AMP,1));var wristMaterial=new R.MeshBasicMaterial({color:0xc9a0ff,toneMapped:false});patch(wristMaterial);var wrists=new R.InstancedMesh(wristGeo,wristMaterial,NF);wrists.frustumCulled=false;for(var wi=0;wi<NF;wi++){var wp=CROWD[wi];setS(wrists,wi,wp[0]-.62,wp[1]+1.02,wp[2],.27,.11,.29)}wrists.instanceMatrix.needsUpdate=true;scene.add(wrists);
+
+// Drone livre de filmagem — independente do avatar.
+(function(){
+let flying=false, heading=0, tilt=-.35, pos=new R.Vector3(), finger=null, last=null, held={}, speed=12;
+const clamp=R.MathUtils.clamp;
+const controls=document.createElement('div');
+controls.style.cssText='position:fixed;bottom:20px;left:12px;right:12px;z-index:8;display:none;justify-content:space-between;align-items:end;pointer-events:none';
+controls.innerHTML='<div style="pointer-events:auto;text-align:center"><button data-f="w">▲</button><br><button data-f="a">◀</button> <button data-f="s">▼</button> <button data-f="d">▶</button></div><div style="pointer-events:auto"><button data-f="up">Subir</button> <button data-f="down">Descer</button><br><button id="drSpeed">Velocidade: lenta</button> <button id="drHide">Ocultar</button></div>';
+document.body.appendChild(controls);
+const toggle=document.createElement('button');toggle.textContent='🚁 Drone livre';toggle.style.cssText='position:fixed;right:12px;top:145px;z-index:9;padding:10px';document.body.appendChild(toggle);
+const oldShow=showCamera,oldCam=camUpdate,oldTags=updateGuestTags;
+function flight(t,dt){
+const x=(held.d?1:0)-(held.a?1:0),z=(held.w?1:0)-(held.s?1:0),y=(held.up?1:0)-(held.down?1:0);
+pos.x=clamp(pos.x+(Math.cos(heading)*x+Math.sin(heading)*z)*speed*dt,-155,155);
+pos.z=clamp(pos.z+(Math.sin(heading)*x-Math.cos(heading)*z)*speed*dt,-120,155);
+pos.y=clamp(pos.y+y*speed*dt,1.5,160);
+cam.position.copy(pos);cam.lookAt(pos.x+Math.sin(heading)*Math.cos(tilt),pos.y+Math.sin(tilt),pos.z-Math.cos(heading)*Math.cos(tilt));
+target.copy(pos);dist=45;
+}
+showCamera=function(t,dt){if(flying)flight(t,dt);else oldShow(t,dt)};
+camUpdate=function(t,dt){if(flying)flight(t,dt);else oldCam(t,dt)};
+updateGuestTags=function(t){if(!flying||!me)return oldTags(t);const saved=me;try{me=null;return oldTags(t)}finally{me=saved}};
+toggle.onclick=function(){flying=!flying;held={};if(flying){auto=false;rec=false;pos.copy(cam.position);const v=new R.Vector3();cam.getWorldDirection(v);heading=Math.atan2(v.x,-v.z);tilt=Math.asin(clamp(v.y,-1,1));controls.style.display='flex';toggle.textContent='Sair do drone'}else{controls.style.display='none';toggle.textContent='🚁 Drone livre'}};
+controls.querySelectorAll('[data-f]').forEach(b=>{const k=b.dataset.f;b.style.cssText='padding:14px;margin:2px;touch-action:none';b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held[k]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{held[k]=false}});
+document.getElementById('drSpeed').onclick=function(){speed=speed===12?30:12;this.textContent='Velocidade: '+(speed===12?'lenta':'rápida')};
+document.getElementById('drHide').onclick=function(){controls.style.visibility='hidden';toggle.style.visibility='hidden';panel.style.visibility='hidden'};
+cv.addEventListener('dblclick',()=>{if(flying){controls.style.visibility='visible';toggle.style.visibility='visible';panel.style.visibility='visible'}});
+cv.addEventListener('pointerdown',e=>{if(!flying)return;e.stopImmediatePropagation();finger=e.pointerId;last=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)},true);
+cv.addEventListener('pointermove',e=>{if(!flying)return;e.stopImmediatePropagation();if(finger!==e.pointerId||!last)return;heading+=(e.clientX-last[0])*.005;tilt=clamp(tilt-(e.clientY-last[1])*.005,-1.5,1.4);last=[e.clientX,e.clientY]},true);
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n,e=>{if(flying&&finger===e.pointerId){finger=null;last=null}},true));
+window.addEventListener('blur',()=>{held={};finger=null;last=null});
+})();
+
 setLite(false);loop();
 </script></body></html>
