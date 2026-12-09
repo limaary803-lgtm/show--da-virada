@@ -397,6 +397,10 @@ joy.addEventListener("touchmove",function(e){for(var t of e.changedTouches)if(t.
 function je(){jx=jz=0;kn.style.left=kn.style.top="35px"}joy.addEventListener("touchend",je);joy.addEventListener("touchcancel",je);
 function rs(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener("resize",rs);rs();
 var clk=new R.Clock();
+var confettiCount=1200,confettiMesh=new R.InstancedMesh(new R.PlaneGeometry(.22,.38),new R.MeshBasicMaterial({side:R.DoubleSide}),confettiCount),confettiDummy=new R.Object3D(),confettiData=[],confettiColors=[0xffcc33,0xc084fc,0x42e8ff,0xff529a,0xffffff,0x75ff8c];
+for(var ci=0;ci<confettiCount;ci++){confettiData.push({x:Math.random()*245-122.5,y:Math.random()*36+2,z:Math.random()*166-12,v:1.1+Math.random()*2.4,p:Math.random()*6.28});confettiMesh.setColorAt(ci,new R.Color(confettiColors[ci%confettiColors.length]));}
+confettiMesh.frustumCulled=false;confettiMesh.instanceMatrix.setUsage(R.DynamicDrawUsage);scene.add(confettiMesh);
+function fallConfetti(t,dt){for(var ci=0;ci<confettiCount;ci++){var c=confettiData[ci];c.y-=c.v*dt;if(c.y<.5){c.y=32+Math.random()*12;c.x=Math.random()*245-122.5;c.z=Math.random()*166-12;}confettiDummy.position.set(c.x+Math.sin(t*1.1+c.p)*1.5,c.y,c.z+Math.cos(t*.8+c.p));confettiDummy.rotation.set(t*2+c.p,t*1.4+c.p,t*1.8+c.p);confettiDummy.updateMatrix();confettiMesh.setMatrixAt(ci,confettiDummy.matrix);}confettiMesh.instanceMatrix.needsUpdate=true;}
 function loop(){requestAnimationFrame(loop);var dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;
 anim(t,dt);anim2(t,dt);anim3(t,dt);anim4(t,dt);beams.forEach(function(g,i){g.rotation.z=Math.sin(t*.9+i*1.6)*.55;g.rotation.x=Math.cos(t*.7+i)*.35});
 band.forEach(function(m,i){var b=Math.abs(Math.sin(t*4+i*.5));m.position.y=2.05+b*.25;m.aL.rotation.z=-.4-Math.sin(t*4+i)*.9;m.aR.rotation.z=.4+Math.sin(t*4+i+1)*.9;m.head.rotation.z=Math.sin(t*4+i)*.12});
@@ -416,7 +420,7 @@ r.legs.forEach(function(p,i){p.rotation.x=r.sit?-1.45:(mvv?Math.sin(t*10+i*3.14)
 if(ch&&connected&&me){var key=me.position.x.toFixed(1)+":"+me.position.z.toFixed(1)+":"+sit,chg=key!==window._k;
 if((chg&&now-lastSend>250)||now-lastSend>5000){window._k=key;lastSend=now;ch.send({type:"broadcast",event:"pos",payload:{id:myid,u:myu,x:me.position.x,y:me.position.y,z:me.position.z,ry:me.rotation.y,s:sit,lk:LK}});
 document.getElementById("demo").textContent=(Object.keys(remotes).length+1)+" ao vivo"}}
-anim5(t,dt);anim6(t,dt);updateGuestTags(t);ren.render(scene,cam)}
+anim5(t,dt);anim6(t,dt);updateGuestTags(t);fallConfetti(t,dt);ren.render(scene,cam)}
 
 var target=new R.Vector3(0,4,0),yaw=0,pitch=.6,dist=155,auto=true,drag=null,tagPool=[];
 function showCamera(t,dt){if(auto)yaw+=dt*.09;cam.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*dist,target.y+Math.sin(pitch)*dist,target.z+Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(target);}
