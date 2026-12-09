@@ -455,7 +455,7 @@ var palette=[0xff3a9d,0x35eaff,0xffdc48,0x8b5cff,0x54ff96];
 function pk(w,h,d,c,x,y,z,parent=park){var m=new R.Mesh(new R.BoxGeometry(w,h,d),new R.MeshBasicMaterial({color:c}));m.position.set(x,y,z);parent.add(m);return m}
 function pg(x,y,z,parent=park){var g=new R.Group();g.position.set(x,y,z);parent.add(g);return g}
 function ring(rad,tube,c,x,y,z,parent=park){var m=new R.Mesh(new R.TorusGeometry(rad,tube,6,64),new R.MeshBasicMaterial({color:c}));m.position.set(x,y,z);parent.add(m);return m}
-function sign(txt,x,y,z){var m=new R.Mesh(new R.PlaneGeometry(12,2.8),new R.MeshBasicMaterial({map:tex(txt,512,120,54,"#32106a"),side:R.DoubleSide}));m.position.set(x,y,z);park.add(m)}
+function sign(txt,x,y,z){var geo=new R.PlaneGeometry(12,2.8),mat=new R.MeshBasicMaterial({map:tex(txt,512,120,54,"#32106a"),side:R.FrontSide});for(var i=0;i<2;i++){var m=new R.Mesh(geo,mat);m.position.set(x,y,z+(i===0?.01:-.01));m.rotation.y=i*Math.PI;park.add(m)}}
 pk(120,.25,100,0x291653,0,-.05,90);
 pk(7,.12,32,0x51418c,0,.08,29);
 for(let z=15;z<45;z+=3){pk(.22,4,.25,0x35eaff,-3.5,2,z);pk(.22,4,.25,0xff3a9d,3.5,2,z);pk(7,.2,.3,palette[z%5],0,4,z)}
