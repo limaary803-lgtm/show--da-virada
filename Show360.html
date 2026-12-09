@@ -403,6 +403,20 @@ var cityParts=[],cityDummy=new R.Object3D();
 for(var i=0;i<roofGuests.length;i+=20){var g=roofGuests[i],sp=new R.Sprite(new R.SpriteMaterial({map:tex('@'+SEGUIDORES[i%SEGUIDORES.length],512,96,42,'#24143e'),depthTest:true}));sp.position.set(g.x,g.y+2.8,g.z);sp.scale.set(4.5,.85,1);scene.add(sp);var em=new R.Sprite(new R.SpriteMaterial({map:tex('💜',128,128,76,'transparent'),transparent:true}));em.position.set(g.x,g.y+4,g.z);em.scale.set(1.2,1.2,1);scene.add(em);cityEmojis.push(em);}
 })();
 function animateCity(t){for(var i=0;i<roofGuests.length;i++){var g=roofGuests[i],b=Math.sin(t*3+g.p)*.12,sw=Math.sin(t*4+g.p);for(var k=0;k<cityParts.length;k++){var ox=[0,0,-.45,.45,-.17,.17,.45][k],oy=[1.85,1.12,1.15,1.15,.35,.35,1.5][k];cityDummy.position.set(g.x+ox,g.y+oy+b,g.z);cityDummy.rotation.set(0,0,k===2?-.6-sw*.5:k===3?1+sw*.6:0);cityDummy.updateMatrix();cityParts[k].setMatrixAt(i,cityDummy.matrix);}}for(var k=0;k<cityParts.length;k++)cityParts[k].instanceMatrix.needsUpdate=true;for(var i=0;i<cityEmojis.length;i++)cityEmojis[i].material.opacity=.55+.45*Math.sin(t*2+i);}
+var festivalLights=[],festivalPanels=[];
+(function(){
+box(44,.65,15,0x211438,0,.32,-23);
+box(9,.55,12,0x342052,0,.28,-8);
+bb(.15,.12,12,0xc084fc,-4.4,.62,-8);bb(.15,.12,12,0x42dfff,4.4,.62,-8);
+for(var side of [-1,1]){
+box(7,13,.6,0x17142d,side*23,7,-26);
+for(var j=0;j<12;j++)festivalPanels.push(bb(6,.65,.12,0x8d4dff,side*23,1.8+j*.85,-25.62));
+for(var j=0;j<5;j++){var x=side*(7+j*4);var beam=new R.Mesh(new R.ConeGeometry(2.5,28,12,1,true),new R.MeshBasicMaterial({color:j%2?0x43cfff:0xb56aff,transparent:true,opacity:.09,depthWrite:false,side:R.DoubleSide,blending:R.AdditiveBlending}));beam.position.set(x,28,-23);scene.add(beam);festivalLights.push({m:beam,x:x,p:j+side});bb(.7,.7,.7,0xffe4ad,x,14,-23);}
+}
+var sign=new R.Mesh(new R.PlaneGeometry(28,3),new R.MeshBasicMaterial({map:tex('SHOW DA VIRADA',1024,128,85,'#35145d')}));sign.position.set(0,17,-27);scene.add(sign);
+for(var j=0;j<24;j++){festivalPanels.push(bb(1.5,.25,.3,0xffce70,-19+j*1.65,1.1,-15.4));}
+})();
+function animateFestival(t){for(var j=0;j<festivalLights.length;j++){var f=festivalLights[j];f.m.rotation.z=Math.sin(t*.65+f.p)*.45;f.m.rotation.x=Math.sin(t*.4+f.p)*.22;f.m.position.x=f.x-Math.sin(f.m.rotation.z)*13;}for(var j=0;j<festivalPanels.length;j++){festivalPanels[j].material.color.setHSL((.72+j*.025+t*.09)%1,.85,.6);}}
 var confettiCount=1200,confettiMesh=new R.InstancedMesh(new R.PlaneGeometry(.22,.38),new R.MeshBasicMaterial({side:R.DoubleSide}),confettiCount),confettiDummy=new R.Object3D(),confettiData=[],confettiColors=[0xffcc33,0xc084fc,0x42e8ff,0xff529a,0xffffff,0x75ff8c];
 for(var ci=0;ci<confettiCount;ci++){confettiData.push({x:Math.random()*245-122.5,y:Math.random()*36+2,z:Math.random()*166-12,v:1.1+Math.random()*2.4,p:Math.random()*6.28});confettiMesh.setColorAt(ci,new R.Color(confettiColors[ci%confettiColors.length]));}
 confettiMesh.frustumCulled=false;confettiMesh.instanceMatrix.setUsage(R.DynamicDrawUsage);scene.add(confettiMesh);
@@ -426,7 +440,7 @@ r.legs.forEach(function(p,i){p.rotation.x=r.sit?-1.45:(mvv?Math.sin(t*10+i*3.14)
 if(ch&&connected&&me){var key=me.position.x.toFixed(1)+":"+me.position.z.toFixed(1)+":"+sit,chg=key!==window._k;
 if((chg&&now-lastSend>250)||now-lastSend>5000){window._k=key;lastSend=now;ch.send({type:"broadcast",event:"pos",payload:{id:myid,u:myu,x:me.position.x,y:me.position.y,z:me.position.z,ry:me.rotation.y,s:sit,lk:LK}});
 document.getElementById("demo").textContent=(Object.keys(remotes).length+1)+" ao vivo"}}
-anim5(t,dt);anim6(t,dt);updateGuestTags(t);fallConfetti(t,dt);animateCity(t);ren.render(scene,cam)}
+anim5(t,dt);anim6(t,dt);updateGuestTags(t);fallConfetti(t,dt);animateCity(t);animateFestival(t);ren.render(scene,cam)}
 
 var target=new R.Vector3(0,4,0),yaw=0,pitch=.6,dist=155,auto=true,drag=null,tagPool=[];
 function showCamera(t,dt){if(auto)yaw+=dt*.09;cam.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*dist,target.y+Math.sin(pitch)*dist,target.z+Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(target);}
