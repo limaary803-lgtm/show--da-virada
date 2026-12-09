@@ -417,6 +417,20 @@ var sign=new R.Mesh(new R.PlaneGeometry(28,3),new R.MeshBasicMaterial({map:tex('
 for(var j=0;j<24;j++){festivalPanels.push(bb(1.5,.25,.3,0xffce70,-19+j*1.65,1.1,-15.4));}
 })();
 function animateFestival(t){for(var j=0;j<festivalLights.length;j++){var f=festivalLights[j];f.m.rotation.z=Math.sin(t*.65+f.p)*.45;f.m.rotation.x=Math.sin(t*.4+f.p)*.22;f.m.position.x=f.x-Math.sin(f.m.rotation.z)*13;}for(var j=0;j<festivalPanels.length;j++){festivalPanels[j].material.color.setHSL((.72+j*.025+t*.09)%1,.85,.6);}}
+
+/* Festival monumental: arquitetura original inspirada em festivais */
+var crownLights=[];
+(function(){
+var gold=0xe6b66a,stone=0x34204f;
+function arch(radius,cx,cy,z,color,th){var m=new R.Mesh(new R.TorusGeometry(radius,th,6,40,Math.PI),new R.MeshBasicMaterial({color:color}));m.position.set(cx,cy,z);scene.add(m);return m;}
+arch(18,0,10,-29,gold,.38);crownLights.push(arch(16.7,0,10,-28.7,0xb66aff,.22));
+for(var side of [-1,1]){
+for(var j=0;j<3;j++){var x=side*(29+j*5),h=23-j*4;box(4,h,5,stone,x,h/2,-29);box(5,.7,6,gold,x,h,-29);var roof=new R.Mesh(new R.ConeGeometry(3.5,5,4),new R.MeshLambertMaterial({color:stone}));roof.position.set(x,h+2.5,-29);roof.rotation.y=Math.PI/4;scene.add(roof);crownLights.push(bb(.28,h-2,.15,0xb66aff,x,h/2,-26.4));}
+var screen=new R.Mesh(new R.PlaneGeometry(12,8),new R.MeshBasicMaterial({map:ltex}));screen.position.set(side*30,10,-25.8);scene.add(screen);box(12.7,8.7,.4,stone,side*30,10,-26.2);
+}
+box(8,.2,10,stone,0,.12,-1);crownLights.push(bb(.18,.08,10,0xb66aff,-3.9,.25,-1),bb(.18,.08,10,0xb66aff,3.9,.25,-1));
+})();
+function animateCrown(t){crownLights.forEach(function(m,i){m.material.color.setHSL(.75+.07*Math.sin(t*.7+i*.3),.85,.62);});}
 var floorNeon=[];for(var fi=0;fi<8;fi++){floorNeon.push(bb(.09,.025,126,0x9b4dff,-77+fi*22,.035,53));}function animateFloor(t){floorNeon.forEach(function(m,i){m.material.color.setHSL((t*.08+i*.12)%1,.9,.55);});}
 var confettiCount=1200,confettiMesh=new R.InstancedMesh(new R.PlaneGeometry(.22,.38),new R.MeshBasicMaterial({side:R.DoubleSide}),confettiCount),confettiDummy=new R.Object3D(),confettiData=[],confettiColors=[0xffcc33,0xc084fc,0x42e8ff,0xff529a,0xffffff,0x75ff8c];
 for(var ci=0;ci<confettiCount;ci++){confettiData.push({x:Math.random()*305-152.5,y:Math.random()*36+2,z:Math.random()*204-12,v:1.1+Math.random()*2.4,p:Math.random()*6.28});confettiMesh.setColorAt(ci,new R.Color(confettiColors[ci%confettiColors.length]));}
@@ -441,7 +455,7 @@ r.legs.forEach(function(p,i){p.rotation.x=r.sit?-1.45:(mvv?Math.sin(t*10+i*3.14)
 if(ch&&connected&&me){var key=me.position.x.toFixed(1)+":"+me.position.z.toFixed(1)+":"+sit,chg=key!==window._k;
 if((chg&&now-lastSend>250)||now-lastSend>5000){window._k=key;lastSend=now;ch.send({type:"broadcast",event:"pos",payload:{id:myid,u:myu,x:me.position.x,y:me.position.y,z:me.position.z,ry:me.rotation.y,s:sit,lk:LK}});
 document.getElementById("demo").textContent=(Object.keys(remotes).length+1)+" ao vivo"}}
-anim5(t,dt);anim6(t,dt);updateGuestTags(t);fallConfetti(t,dt);animateFloor(t);animateCity(t);animateFestival(t);ren.render(scene,cam)}
+anim5(t,dt);anim6(t,dt);updateGuestTags(t);fallConfetti(t,dt);animateFloor(t);animateCity(t);animateFestival(t);animateCrown(t);ren.render(scene,cam)}
 
 var target=new R.Vector3(0,4,0),yaw=0,pitch=.6,dist=155,auto=true,drag=null,tagPool=[];
 function showCamera(t,dt){if(auto)yaw+=dt*.09;cam.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*dist,target.y+Math.sin(pitch)*dist,target.z+Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(target);}
