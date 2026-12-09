@@ -440,5 +440,38 @@ cv.addEventListener("pointerdown",function(e){if(e.pointerType!=="touch")return;
 cv.addEventListener("pointermove",function(e){if(e.pointerType!=="touch"||!fingers.has(e.pointerId))return;var old=fingers.get(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size>=2){e.stopImmediatePropagation();var p=Array.from(fingers.values()),d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(gestureDistance>0&&d>0){if(me)camZoom=Math.max(.4,Math.min(3,camZoom*d/gestureDistance));else dist=Math.max(5,Math.min(340,dist*gestureDistance/d));}gestureDistance=d;dragX=e.clientX;drag=[e.clientX,e.clientY];}else if(me){camHeight=Math.max(-4,Math.min(30,camHeight+(old.y-e.clientY)*.06));}},{capture:true});
 function releaseCameraFinger(e){fingers.delete(e.pointerId);gestureDistance=0;if(fingers.size===1){var p=Array.from(fingers.values())[0];dragX=p.x;drag=[p.x,p.y]}}
 cv.addEventListener("pointerup",releaseCameraFinger);cv.addEventListener("pointercancel",releaseCameraFinger);cv.addEventListener("lostpointercapture",releaseCameraFinger);
+
+(function(){
+let flying=false, heading=0, tilt=-.35, pos=new R.Vector3(), finger=null, last=null, held={}, speed=2.4;
+const clamp=R.MathUtils.clamp;
+const controls=document.createElement('div');
+controls.style.cssText='position:fixed;bottom:20px;left:12px;right:12px;z-index:8;display:none;justify-content:space-between;align-items:end;pointer-events:none';
+controls.innerHTML='<div style="pointer-events:auto;text-align:center"><button data-f="w">▲</button><br><button data-f="a">◀</button> <button data-f="s">▼</button> <button data-f="d">▶</button></div><div style="pointer-events:auto"><button data-f="up">Subir</button> <button data-f="down">Descer</button><br><button id="drSpeed">Velocidade: lenta</button> <button id="drHide">Ocultar</button></div>';
+document.body.appendChild(controls);
+const toggle=document.createElement('button');toggle.textContent='🚁 Drone livre';toggle.style.cssText='position:fixed;right:12px;top:145px;z-index:9;padding:10px';document.body.appendChild(toggle);
+const oldShow=showCamera,oldCam=camUpdate,oldTags=updateGuestTags;
+function flight(t,dt){
+const x=(held.d?1:0)-(held.a?1:0),z=(held.w?1:0)-(held.s?1:0),y=(held.up?1:0)-(held.down?1:0);
+pos.x=clamp(pos.x+(Math.cos(heading)*x+Math.sin(heading)*z)*speed*dt,-155,155);
+pos.z=clamp(pos.z+(Math.sin(heading)*x-Math.cos(heading)*z)*speed*dt,-120,155);
+pos.y=clamp(pos.y+y*speed*dt,1.5,160);
+cam.position.copy(pos);cam.lookAt(pos.x+Math.sin(heading)*Math.cos(tilt),pos.y+Math.sin(tilt),pos.z-Math.cos(heading)*Math.cos(tilt));
+
+}
+showCamera=function(t,dt){if(flying)flight(t,dt);else oldShow(t,dt)};
+camUpdate=function(t,dt){if(flying)flight(t,dt);else oldCam(t,dt)};
+updateGuestTags=function(t){if(!flying)return oldTags(t);const saved=me,oldTarget=target.clone(),oldDist=dist;try{me=null;target.copy(pos);dist=45;return oldTags(t)}finally{me=saved;target.copy(oldTarget);dist=oldDist}};
+toggle.onclick=function(){flying=!flying;held={};if(flying){auto=false;rec=false;pos.copy(cam.position);const v=new R.Vector3();cam.getWorldDirection(v);heading=Math.atan2(v.x,-v.z);tilt=Math.asin(clamp(v.y,-1,1));controls.style.display='flex';toggle.textContent='Sair do drone'}else{controls.style.display='none';toggle.textContent='🚁 Drone livre'}};
+controls.querySelectorAll('[data-f]').forEach(b=>{const k=b.dataset.f;b.style.cssText='padding:14px;margin:2px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';b.oncontextmenu=e=>e.preventDefault();b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held[k]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{held[k]=false}});
+document.getElementById('drSpeed').onclick=function(){speed=speed===2.4?7:2.4;this.textContent='Velocidade: '+(speed===2.4?'lenta':'rápida')};
+document.getElementById('drHide').onclick=function(){controls.style.visibility='hidden';toggle.style.visibility='hidden';panel.style.visibility='hidden'};
+cv.addEventListener('dblclick',()=>{if(flying){controls.style.visibility='visible';toggle.style.visibility='visible';panel.style.visibility='visible'}});
+cv.addEventListener('pointerdown',e=>{if(!flying)return;e.stopImmediatePropagation();finger=e.pointerId;last=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)},true);
+cv.addEventListener('pointermove',e=>{if(!flying)return;e.stopImmediatePropagation();if(finger!==e.pointerId||!last)return;heading+=(e.clientX-last[0])*.005;tilt=clamp(tilt-(e.clientY-last[1])*.005,-1.5,1.4);last=[e.clientX,e.clientY]},true);
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n,e=>{if(flying&&finger===e.pointerId){finger=null;last=null}},true));
+window.addEventListener('blur',()=>{held={};finger=null;last=null});
+})();
+
+
 setLite(true);loop();
 </script></body></html>
