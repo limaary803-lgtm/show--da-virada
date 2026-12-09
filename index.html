@@ -877,3 +877,59 @@ return original(t,dt);
 
 })();
    </script>
+
+<script>
+(function(){
+const cameraOriginal = camUpdate;
+
+gy = function(x,z){
+  if(x<=-15 && x>=-30 && Math.abs(z)<=7)
+    return 4;
+
+  if(x>-15 && x<=-11 && Math.abs(z)<=2)
+    return Math.min(4,Math.ceil((-11-x)/0.5)*0.5);
+
+  if(x>=18 && x<=30 && Math.abs(z)<=13)
+    return Math.min(4,(Math.floor((x-18)/1.5)+1)*0.5);
+
+  if(Math.abs(x)<=30 && z>=14.2)
+    return Math.min(4.75,Math.floor((z-14.2)/1.6)*0.5+0.25);
+
+  if(Math.abs(x)<16 && z<-16)
+    return 2.05;
+
+  return 0;
+};
+
+scene.children.forEach(o=>{
+  if(!o.isMesh || !o.geometry.parameters)return;
+  const g=o.geometry.parameters;
+  if(Math.abs(o.position.x+15.2)<0.05 &&
+     g.height===2 && g.depth===14){
+    o.visible=false;
+  }
+});
+
+camUpdate=function(t,dt){
+  if(!me)return cameraOriginal(t,dt);
+
+  const x=me.position.x;
+  const z=me.position.z;
+
+  const escada=
+    (x>=-15.8 && x<=-10 && Math.abs(z)<1.3) ||
+    (Math.abs(x)<2 && z>=12.8 && z<=30) ||
+    (x>=16 && x<=30 && Math.abs(z)<0.8);
+
+  cameraOriginal(t,dt);
+
+  if(escada){
+    me.position.set(x,gy(x,z),z);
+    sit=false;
+    P.copy(me.position);
+  }
+};
+
+})();
+</script>
+
