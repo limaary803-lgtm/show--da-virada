@@ -302,12 +302,8 @@ if(me&&!fpsDone){var nw=performance.now();if(!fpsStart)fpsStart=nw;if(nw-fpsStar
 var CP=[0xc0392b,0xe8e8f0,0x22222c],CC2=0x2a2a35,WL=0x14102a;
 function seg(w,h,d,x,y,z,ci){return box(w,h,d,CP[ci%3],x,y,z)}
 
-box(64,5.3,.8,CC2,0,2.65,30.8);[-30.6,30.6].forEach(function(x){box(.8,5.3,62,CC2,x,2.65,0)});
 for(var j=0;j<8;j++)[-1,1].forEach(function(sd){box(1.5,(j+1)*.5,13,j%2?0x2d1f66:0x3a2a80,sd*(18+1.5*j+.75),(j+1)*.25,-21.5)});
-box(100,20,1,WL,0,10,49);box(100,20,1,WL,0,10,-31.5);[-49,49].forEach(function(x){box(1,20,81,WL,x,10,9)});
-for(var x=-48;x<=48;x+=8)box(1.2,20,1.2,CC2,x,10,48.4);
 [-49,49].forEach(function(x){[-31,49].forEach(function(z){box(1.4,34,1.4,CC2,x,17,z);bb(9,3.5,.5,0xfff4d0,x,33,z);bb(9,3.5,.5,0xfff4d0,x,28.5,z)})});
-box(24,1.5,.5,WL,0,6.05,30.5);
 var s1=new R.Mesh(new R.PlaneGeometry(22,1.2),new R.MeshBasicMaterial({map:tex("CADEIRA INFERIOR",1024,56,46,"#8e1b1b")}));s1.position.set(0,6.05,30.24);s1.rotation.y=Math.PI;scene.add(s1);
 var s2=new R.Mesh(new R.PlaneGeometry(24,2.4),new R.MeshBasicMaterial({map:tex("CADEIRA SUPERIOR",1024,102,70,"#8e1b1b")}));s2.position.set(0,18,48.45);s2.rotation.y=Math.PI;scene.add(s2);
 var s3=new R.Mesh(new R.PlaneGeometry(30,2.4),new R.MeshBasicMaterial({map:tex("ARENA VIRTUAL · SHOW DA VIRADA",1024,82,52,"#1a1280")}));s3.position.set(0,22,48.45);s3.rotation.y=Math.PI;scene.add(s3);
