@@ -448,7 +448,7 @@ var wristGeo=new R.BoxGeometry(1,1,1);wristGeo.setAttribute("aPh",new R.Instance
 
 // Drone livre de filmagem — independente do avatar.
 (function(){
-let flying=false, heading=0, tilt=-.35, pos=new R.Vector3(), finger=null, last=null, held={}, speed=1.2;
+let flying=false, heading=0, tilt=-.35, pos=new R.Vector3(), finger=null, last=null, held={}, speed=2.4;
 const clamp=R.MathUtils.clamp;
 const controls=document.createElement('div');
 controls.style.cssText='position:fixed;bottom:20px;left:12px;right:12px;z-index:8;display:none;justify-content:space-between;align-items:end;pointer-events:none';
@@ -493,7 +493,7 @@ camUpdate=function(t,dt){if(flying)flight(t,dt);else oldCam(t,dt)};
 updateGuestTags=function(t){if(!flying||!me)return oldTags(t);const saved=me;try{me=null;return oldTags(t)}finally{me=saved}};
 toggle.onclick=function(){flying=!flying;held={};if(flying){auto=false;rec=false;pos.copy(cam.position);const v=new R.Vector3();cam.getWorldDirection(v);heading=Math.atan2(v.x,-v.z);tilt=Math.asin(clamp(v.y,-1,1));controls.style.display='flex';toggle.textContent='Sair do drone'}else{controls.style.display='none';toggle.textContent='🚁 Drone livre'}};
 controls.querySelectorAll('[data-f]').forEach(b=>{const k=b.dataset.f;b.style.cssText='padding:14px;margin:2px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent';b.oncontextmenu=e=>e.preventDefault();b.onselectstart=e=>e.preventDefault();b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held[k]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{held[k]=false}});
-document.getElementById('drSpeed').onclick=function(){speed=speed===1.2?7:1.2;this.textContent='Velocidade: '+(speed===1.2?'lenta':'rápida')};
+document.getElementById('drSpeed').onclick=function(){speed=speed===2.4?7:2.4;this.textContent='Velocidade: '+(speed===2.4?'lenta':'rápida')};
 document.getElementById('drHide').onclick=function(){controls.style.visibility='hidden';toggle.style.visibility='hidden';panel.style.visibility='hidden'};
 cv.addEventListener('dblclick',()=>{if(flying){controls.style.visibility='visible';toggle.style.visibility='visible';panel.style.visibility='visible'}});
 cv.addEventListener('pointerdown',e=>{if(!flying)return;e.stopImmediatePropagation();finger=e.pointerId;last=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)},true);
