@@ -445,7 +445,7 @@ let flying=false, heading=0, tilt=-.35, pos=new R.Vector3(), finger=null, last=n
 const clamp=R.MathUtils.clamp;
 const controls=document.createElement('div');
 controls.style.cssText='position:fixed;bottom:20px;left:12px;right:12px;z-index:8;display:none;justify-content:space-between;align-items:end;pointer-events:none';
-controls.innerHTML='<div style="pointer-events:auto;text-align:center"><button data-f="w">▲</button><br><button data-f="a">◀</button> <button data-f="s">▼</button> <button data-f="d">▶</button></div><div style="pointer-events:auto"><button data-f="up">Subir</button> <button data-f="down">Descer</button><br><label style="display:inline-flex;flex-direction:column;background:#25203e;color:white;padding:5px 8px;border-radius:8px;font-size:12px;vertical-align:middle">Velocidade: <span id="drSpeedValue">2,4</span><input id="drSpeed" type="range" min="0.5" max="20" step="0.1" value="2.4" style="width:125px;accent-color:#b794ff;touch-action:none"></label> <button id="drHide">Ocultar</button></div>';
+controls.innerHTML='<div style="pointer-events:auto;text-align:center"><button data-f="w">▲</button><br><button data-f="a">◀</button> <button data-f="s">▼</button> <button data-f="d">▶</button></div><div style="pointer-events:auto"><button data-f="up">Subir</button> <button data-f="down">Descer</button><br><label style="display:inline-flex;flex-direction:column;background:#25203e;color:white;padding:5px 8px;border-radius:8px;font-size:12px;vertical-align:middle">Velocidade: <span id="drSpeedValue">2,4</span><input id="drSpeed" type="range" min="0.5" max="20" step="0.1" value="2.4" style="width:125px;accent-color:#b794ff;touch-action:none"></label> <button id="drHide">Ocultar</button> <button id="drRec" style="color:#ff7777">🔴 REC</button></div>';
 document.body.appendChild(controls);
 const toggle=document.createElement('button');toggle.textContent='🚁 Drone livre';toggle.style.cssText='position:fixed;right:12px;top:145px;z-index:9;padding:10px';document.body.appendChild(toggle);
 const oldShow=showCamera,oldCam=camUpdate,oldTags=updateGuestTags;
@@ -487,6 +487,21 @@ updateGuestTags=function(t){if(!flying)return oldTags(t);const saved=me,oldTarge
 toggle.onclick=function(){flying=!flying;held={};if(flying){auto=false;rec=false;pos.copy(cam.position);const v=new R.Vector3();cam.getWorldDirection(v);heading=Math.atan2(v.x,-v.z);tilt=Math.asin(clamp(v.y,-1,1));controls.style.display='flex';toggle.textContent='Sair do drone'}else{controls.style.display='none';toggle.textContent='🚁 Drone livre'}};
 controls.querySelectorAll('[data-f]').forEach(b=>{const k=b.dataset.f;b.style.cssText='padding:14px;margin:2px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';b.oncontextmenu=e=>e.preventDefault();b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held[k]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{held[k]=false}});
 document.getElementById('drSpeed').oninput=function(){speed=Number(this.value);document.getElementById('drSpeedValue').textContent=speed.toFixed(1).replace('.',',')};
+let droneRecorder=null,droneStream=null,droneChunks=[],droneSaveUrl=null;
+const drRec=document.getElementById('drRec');
+drRec.onclick=function(){
+if(droneRecorder&&droneRecorder.state!=='inactive'){droneRecorder.stop();drRec.textContent='Salvando...';return;}
+if(!ren.domElement.captureStream||typeof MediaRecorder==='undefined'){say('Gravação não suportada neste navegador');return;}
+try{
+droneStream=ren.domElement.captureStream(30);droneChunks=[];
+const mime=['video/mp4','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+droneRecorder=new MediaRecorder(droneStream,mime?{mimeType:mime,videoBitsPerSecond:12000000}:{videoBitsPerSecond:12000000});
+droneRecorder.ondataavailable=e=>{if(e.data.size)droneChunks.push(e.data)};
+droneRecorder.onstop=()=>{const type=droneRecorder.mimeType||'video/webm';const blob=new Blob(droneChunks,{type});droneStream.getTracks().forEach(t=>t.stop());if(droneSaveUrl)URL.revokeObjectURL(droneSaveUrl);droneSaveUrl=URL.createObjectURL(blob);const a=document.createElement('a');a.href=droneSaveUrl;a.download='Show-da-Virada-drone-'+Date.now()+(type.includes('mp4')?'.mp4':'.webm');a.textContent='⬇ Salvar vídeo';a.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999;background:#251b48;color:white;padding:12px;border-radius:8px';document.body.appendChild(a);a.onclick=()=>setTimeout(()=>a.remove(),1500);a.click();drRec.textContent='🔴 REC';droneChunks=[];};
+droneRecorder.onerror=()=>{droneStream.getTracks().forEach(t=>t.stop());drRec.textContent='🔴 REC';say('Erro na gravação');};
+droneRecorder.start(1000);drRec.textContent='⏹ PARAR';
+}catch(e){if(droneStream)droneStream.getTracks().forEach(t=>t.stop());say('Não foi possível iniciar a gravação');}
+};
 document.getElementById('drHide').onclick=function(){controls.style.visibility='hidden';toggle.style.visibility='hidden';panel.style.visibility='hidden'};
 cv.addEventListener('dblclick',()=>{if(flying){controls.style.visibility='visible';toggle.style.visibility='visible';panel.style.visibility='visible'}});
 cv.addEventListener('pointerdown',e=>{if(!flying)return;e.stopImmediatePropagation();finger=e.pointerId;last=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)},true);
