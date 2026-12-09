@@ -451,12 +451,12 @@ var wristGeo=new R.BoxGeometry(1,1,1);wristGeo.setAttribute("aPh",new R.Instance
 
 // Drone livre de filmagem — independente do avatar.
 (function(){
-let flying=false, heading=0, tilt=-.35, pos=new R.Vector3(), finger=null, last=null, held={}, speed=12;
+let flying=false, heading=0, tilt=-.35, pos=new R.Vector3(), finger=null, last=null, held={}, speed=3;
 const clamp=R.MathUtils.clamp;
 const controls=document.createElement('div');
 controls.style.cssText='position:fixed;bottom:20px;left:12px;right:12px;z-index:8;display:none;justify-content:space-between;align-items:end;pointer-events:none';
 controls.innerHTML='<div style="pointer-events:auto;text-align:center"><button data-f="w">▲</button><br><button data-f="a">◀</button> <button data-f="s">▼</button> <button data-f="d">▶</button></div><div style="pointer-events:auto"><button data-f="up">Subir</button> <button data-f="down">Descer</button><br><button id="drSpeed">Velocidade: lenta</button> <button id="drHide">Ocultar</button></div>';
-document.body.appendChild(controls);
+controls.style.userSelect='none';controls.style.webkitUserSelect='none';controls.style.webkitTouchCallout='none';controls.addEventListener('contextmenu',e=>e.preventDefault());document.body.appendChild(controls);
 const toggle=document.createElement('button');toggle.textContent='🚁 Drone livre';toggle.style.cssText='position:fixed;right:12px;top:145px;z-index:9;padding:10px';document.body.appendChild(toggle);
 const oldShow=showCamera,oldCam=camUpdate,oldTags=updateGuestTags;
 function flight(t,dt){
@@ -471,14 +471,22 @@ showCamera=function(t,dt){if(flying)flight(t,dt);else oldShow(t,dt)};
 camUpdate=function(t,dt){if(flying)flight(t,dt);else oldCam(t,dt)};
 updateGuestTags=function(t){if(!flying||!me)return oldTags(t);const saved=me;try{me=null;return oldTags(t)}finally{me=saved}};
 toggle.onclick=function(){flying=!flying;held={};if(flying){auto=false;rec=false;pos.copy(cam.position);const v=new R.Vector3();cam.getWorldDirection(v);heading=Math.atan2(v.x,-v.z);tilt=Math.asin(clamp(v.y,-1,1));controls.style.display='flex';toggle.textContent='Sair do drone'}else{controls.style.display='none';toggle.textContent='🚁 Drone livre'}};
-controls.querySelectorAll('[data-f]').forEach(b=>{const k=b.dataset.f;b.style.cssText='padding:14px;margin:2px;touch-action:none';b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held[k]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{held[k]=false}});
-document.getElementById('drSpeed').onclick=function(){speed=speed===12?30:12;this.textContent='Velocidade: '+(speed===12?'lenta':'rápida')};
+controls.querySelectorAll('[data-f]').forEach(b=>{const k=b.dataset.f;b.style.cssText='padding:14px;margin:2px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent';b.oncontextmenu=e=>e.preventDefault();b.onselectstart=e=>e.preventDefault();b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held[k]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{held[k]=false}});
+document.getElementById('drSpeed').onclick=function(){speed=speed===3?7:3;this.textContent='Velocidade: '+(speed===3?'lenta':'rápida')};
 document.getElementById('drHide').onclick=function(){controls.style.visibility='hidden';toggle.style.visibility='hidden';panel.style.visibility='hidden'};
 cv.addEventListener('dblclick',()=>{if(flying){controls.style.visibility='visible';toggle.style.visibility='visible';panel.style.visibility='visible'}});
 cv.addEventListener('pointerdown',e=>{if(!flying)return;e.stopImmediatePropagation();finger=e.pointerId;last=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)},true);
 cv.addEventListener('pointermove',e=>{if(!flying)return;e.stopImmediatePropagation();if(finger!==e.pointerId||!last)return;heading+=(e.clientX-last[0])*.005;tilt=clamp(tilt-(e.clientY-last[1])*.005,-1.5,1.4);last=[e.clientX,e.clientY]},true);
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n,e=>{if(flying&&finger===e.pointerId){finger=null;last=null}},true));
 window.addEventListener('blur',()=>{held={};finger=null;last=null});
+const recordButton=document.createElement('button');
+recordButton.textContent='🔴 Gravar';recordButton.style.cssText='position:fixed;right:12px;top:195px;z-index:10;padding:10px;touch-action:manipulation;user-select:none';document.body.appendChild(recordButton);
+let recorder=null, recordingCanvas=null, recordingCtx=null, recordingStream=null, audioDest=null, chunks=[], lastFrame=0;
+const originalRender=ren.render.bind(ren);
+ren.render=function(...args){originalRender(...args);if(!recordingCtx||performance.now()-lastFrame<33)return;lastFrame=performance.now();const w=recordingCanvas.width,h=recordingCanvas.height;recordingCtx.drawImage(cv,0,0,w,h);const sx=w/innerWidth,sy=h/innerHeight;recordingCtx.save();recordingCtx.scale(sx,sy);recordingCtx.font='600 12px system-ui';recordingCtx.textAlign='center';recordingCtx.textBaseline='middle';tagsActive.forEach(sp=>{if(sp.style.visibility==='hidden')return;const b=sp.getBoundingClientRect();recordingCtx.fillStyle='#080514';recordingCtx.fillRect(b.x,b.y,b.width,b.height);recordingCtx.fillStyle='#fff';recordingCtx.fillText(sp.textContent,b.x+b.width/2,b.y+b.height/2)});recordingCtx.restore()};
+function cleanupRecording(){recordingCtx=null;if(recordingStream)recordingStream.getTracks().forEach(t=>t.stop());if(audioDest&&mg)try{mg.disconnect(audioDest)}catch(e){}audioDest=null;recordingStream=null;recorder=null;recordButton.disabled=false;recordButton.textContent='🔴 Gravar'}
+recordButton.onclick=function(){if(recorder&&recorder.state==='recording'){recordButton.disabled=true;recorder.stop();return}if(recorder)return;try{if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error('Gravação não suportada neste navegador');recordingCanvas=document.createElement('canvas');const scale=Math.min(1,1280/Math.max(cv.width,cv.height));recordingCanvas.width=Math.max(2,Math.round(cv.width*scale/2)*2);recordingCanvas.height=Math.max(2,Math.round(cv.height*scale/2)*2);recordingCtx=recordingCanvas.getContext('2d',{alpha:false});recordingStream=recordingCanvas.captureStream(30);if(AC&&mg&&AC.state==='running'){audioDest=AC.createMediaStreamDestination();mg.connect(audioDest);audioDest.stream.getAudioTracks().forEach(t=>recordingStream.addTrack(t))}const mime=['video/mp4','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));recorder=new MediaRecorder(recordingStream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:3500000});chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onerror=()=>{cleanupRecording();alert('Falha na gravação. Tente novamente.')};recorder.onstop=()=>{const type=recorder.mimeType||'video/webm',blob=new Blob(chunks,{type});cleanupRecording();if(!blob.size){alert('Nenhum vídeo gravado.');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Show360-'+Date.now()+ (type.includes('mp4')?'.mp4':'.webm');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)};recorder.start(1000);recordButton.textContent='⏹ Parar e salvar'}catch(e){cleanupRecording();alert(e.message)}};
+
 })();
 
 setLite(false);loop();
