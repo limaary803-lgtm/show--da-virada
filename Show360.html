@@ -179,7 +179,7 @@ function say(m){var e=document.getElementById("toast");e.textContent=m;e.style.d
 document.getElementById("ay").onclick=function(){holding=true;askOn=null;askEl.style.display="none";var cg=new R.Group();var b=new R.Mesh(new R.CylinderGeometry(.12,.12,.34,10),new R.MeshLambertMaterial({color:0xe53935}));var bd=new R.Mesh(new R.CylinderGeometry(.125,.125,.1,10),new R.MeshLambertMaterial({color:0xffffff}));cg.add(b);cg.add(bd);cg.position.y=-1;me.aR.add(cg);say("🥤 Aqui está a sua soda!")};
 document.getElementById("an").onclick=function(){askCD=20;askOn=null;askEl.style.display="none"};
 function anim3(t,dt){tiles.forEach(function(m,i){m.material.color.setHSL((t*.12+i*.07)%1,.9,.4+.15*Math.sin(t*4+i))});
-lasers.forEach(function(g,i){g.rotation.z=Math.sin(t*.7+i)*.9;g.rotation.x=-(.8+Math.cos(t*.5+i*1.3)*.35)});
+
 bartender.aR.rotation.z=1.5+Math.sin(t*8)*.4;bartender.head.rotation.y=Math.sin(t*.6)*.4;
 if(askCD>0)askCD-=dt;
 if(me&&!holding){var best=null,bd2=3.4;NPCS.forEach(function(n){var d=Math.hypot(n.position.x-me.position.x,n.position.z-me.position.z);if(Math.abs(n.position.y-me.position.y)<1.5&&d<bd2){bd2=d;best=n}});
@@ -298,7 +298,7 @@ document.addEventListener("pointerdown",function(){var n=performance.now();if(re
 function curPh(){return Math.floor(Date.now()/45000)%4}
 function anim5(t,dt){var fin=isFin(),ph=curPh(),c=fin?{hue:(t*.2)%1,laser:1,spd:2.2}:PHC[ph];ST+=dt*c.spd;
 if(ph!==lastPh){if(lastPh>=0&&me&&!fin)say("🎶 Fase: "+PHC[ph].n);lastPh=ph}
-lasers.forEach(function(g,i){g.visible=!!c.laser&&(!lite||i%2===0);g.rotation.z=Math.sin(ST*.7+i)*.9;g.rotation.x=-(.8+Math.cos(ST*.5+i*1.3)*.35)});
+lasers.forEach(function(g,i){g.visible=false;});
 beams.forEach(function(g,i){g.rotation.z=Math.sin(ST*.9+i*1.6)*.55;g.rotation.x=Math.cos(ST*.7+i)*.35;g.children[0].material.color.setHSL((c.hue+i*.12)%1,.9,.65)});
 ledS.forEach(function(m,i){m.material.color.setHSL((c.hue+i*.035+ST*.03)%1,1,.55)});
 tiles.forEach(function(m,i){m.material.color.setHSL((c.hue+i*.04+ST*.05)%1,.9,.4+.15*Math.sin(ST*4+i))});
@@ -417,6 +417,7 @@ var sign=new R.Mesh(new R.PlaneGeometry(28,3),new R.MeshBasicMaterial({map:tex('
 for(var j=0;j<24;j++){festivalPanels.push(bb(1.5,.25,.3,0xffce70,-19+j*1.65,1.1,-15.4));}
 })();
 function animateFestival(t){for(var j=0;j<festivalLights.length;j++){var f=festivalLights[j];f.m.rotation.z=Math.sin(t*.65+f.p)*.45;f.m.rotation.x=Math.sin(t*.4+f.p)*.22;f.m.position.x=f.x-Math.sin(f.m.rotation.z)*13;}for(var j=0;j<festivalPanels.length;j++){festivalPanels[j].material.color.setHSL((.72+j*.025+t*.09)%1,.85,.6);}}
+var floorNeon=[];for(var fi=0;fi<8;fi++){floorNeon.push(bb(.09,.025,126,0x9b4dff,-77+fi*22,.035,53));}function animateFloor(t){floorNeon.forEach(function(m,i){m.material.color.setHSL((t*.08+i*.12)%1,.9,.55);});}
 var confettiCount=1200,confettiMesh=new R.InstancedMesh(new R.PlaneGeometry(.22,.38),new R.MeshBasicMaterial({side:R.DoubleSide}),confettiCount),confettiDummy=new R.Object3D(),confettiData=[],confettiColors=[0xffcc33,0xc084fc,0x42e8ff,0xff529a,0xffffff,0x75ff8c];
 for(var ci=0;ci<confettiCount;ci++){confettiData.push({x:Math.random()*305-152.5,y:Math.random()*36+2,z:Math.random()*204-12,v:1.1+Math.random()*2.4,p:Math.random()*6.28});confettiMesh.setColorAt(ci,new R.Color(confettiColors[ci%confettiColors.length]));}
 confettiMesh.frustumCulled=false;confettiMesh.instanceMatrix.setUsage(R.DynamicDrawUsage);scene.add(confettiMesh);
@@ -440,7 +441,7 @@ r.legs.forEach(function(p,i){p.rotation.x=r.sit?-1.45:(mvv?Math.sin(t*10+i*3.14)
 if(ch&&connected&&me){var key=me.position.x.toFixed(1)+":"+me.position.z.toFixed(1)+":"+sit,chg=key!==window._k;
 if((chg&&now-lastSend>250)||now-lastSend>5000){window._k=key;lastSend=now;ch.send({type:"broadcast",event:"pos",payload:{id:myid,u:myu,x:me.position.x,y:me.position.y,z:me.position.z,ry:me.rotation.y,s:sit,lk:LK}});
 document.getElementById("demo").textContent=(Object.keys(remotes).length+1)+" ao vivo"}}
-anim5(t,dt);anim6(t,dt);updateGuestTags(t);fallConfetti(t,dt);animateCity(t);animateFestival(t);ren.render(scene,cam)}
+anim5(t,dt);anim6(t,dt);updateGuestTags(t);fallConfetti(t,dt);animateFloor(t);animateCity(t);animateFestival(t);ren.render(scene,cam)}
 
 var target=new R.Vector3(0,4,0),yaw=0,pitch=.6,dist=155,auto=true,drag=null,tagPool=[];
 function showCamera(t,dt){if(auto)yaw+=dt*.09;cam.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*dist,target.y+Math.sin(pitch)*dist,target.z+Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(target);}
@@ -479,13 +480,13 @@ document.body.appendChild(controls);
 const toggle=document.createElement('button');toggle.textContent='🚁 Drone livre';toggle.style.cssText='position:fixed;right:12px;top:145px;z-index:9;padding:10px';document.body.appendChild(toggle);
 const oldShow=showCamera,oldCam=camUpdate,oldTags=updateGuestTags;
 const watching=new Map(), lookCandidates=[], lookQ=new R.Quaternion(), lookIdentity=new R.Quaternion(), lookTarget=new R.Vector3(), lookForward=new R.Vector3(0,0,-1), lookOffset=new R.Vector3(), lookMatrix=new R.Matrix4(), lookScale=new R.Vector3(), lookCenter=new R.Vector3();
-for(let i=0;i<NF;i++)if(((i*2654435761)>>>0)%100<22)lookCandidates.push(i);
+for(let i=0;i<NF;i++)if(((i*2654435761)>>>0)%100<38)lookCandidates.push(i);
 let lookScan=0;
 function crowdLook(dt){
 lookScan-=dt;
-if(lookScan<=0){lookScan=.2;if(flying)for(const i of lookCandidates){const p=CROWD[i],dy=pos.y-p[1]-2.3;if(dy>1&&dy<28&&Math.hypot(pos.x-p[0],pos.z-p[2])<11&&!watching.has(i))watching.set(i,{q:new R.Quaternion()})}}
+if(lookScan<=0){lookScan=.2;if(flying)for(const i of lookCandidates){const p=CROWD[i],dy=pos.y-p[1]-2.3;if(dy>1&&dy<85&&Math.hypot(pos.x-p[0],pos.z-p[2])<65&&watching.size<450&&!watching.has(i))watching.set(i,{q:new R.Quaternion()})}}
 let changed=false;
-watching.forEach((s,i)=>{const p=CROWD[i],dy=pos.y-p[1]-2.3,dx=pos.x-p[0],dz=pos.z-p[2],near=flying&&dy>1&&dy<30&&Math.hypot(dx,dz)<13;
+watching.forEach((s,i)=>{const p=CROWD[i],dy=pos.y-p[1]-2.3,dx=pos.x-p[0],dz=pos.z-p[2],near=flying&&dy>1&&dy<90&&Math.hypot(dx,dz)<72;
 if(near){lookTarget.set(dx,Math.min(dy,Math.max(1,Math.hypot(dx,dz))*2.5),dz).normalize();lookQ.setFromUnitVectors(lookForward,lookTarget)}else lookQ.copy(lookIdentity);
 s.q.slerp(lookQ,Math.min(1,dt*3));if(!near&&s.q.angleTo(lookIdentity)<.015){s.q.identity();watching.delete(i)}
 lookCenter.set(p[0],p[1]+2.3,p[2]);
