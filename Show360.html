@@ -219,13 +219,14 @@ var vs=new R.Mesh(new R.PlaneGeometry(6,2),new R.MeshBasicMaterial({map:tex("VIP
 var bs=new R.Mesh(new R.PlaneGeometry(4,1.3),new R.MeshBasicMaterial({map:tex("BAR",256,83,64,"#0b6b73")}));bs.position.set(-29.75,7.6,0);bs.rotation.y=Math.PI/2;scene.add(bs);
 // multidão (instancing)
 scene.children.forEach(function(o){if(o.position.x>=-30.1&&o.position.x<=-11&&Math.abs(o.position.z)<=7.3&&o.position.y>=1.5&&o!==moon){o.position.x-=51.5;o.position.z-=29;}});
+var roofGuests=[],cityTags=[],cityEmojis=[];
 // Lightweight illuminated voxel city outside stadium.
 (function(){
 var seed=73;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
 var cv=document.createElement('canvas');cv.width=128;cv.height=256;var ctx=cv.getContext('2d');
 var mats=[];for(var q=0;q<6;q++){ctx.fillStyle=['#191b38','#25203f','#172b40'][q%3];ctx.fillRect(0,0,128,256);for(var y=8;y<250;y+=16)for(var x=7;x<122;x+=16){ctx.fillStyle=rnd()<.72?['#ffe1a1','#a3eaff','#c6a0ff','#fff3cf'][Math.floor(rnd()*4)]:'#30364c';ctx.fillRect(x,y,9,9);}var texCity=new R.CanvasTexture(cv.cloneNode());var copy=document.createElement('canvas');copy.width=128;copy.height=256;copy.getContext('2d').drawImage(cv,0,0);texCity.image=copy;texCity.needsUpdate=true;mats.push(new R.MeshBasicMaterial({map:texCity}));}
 box(490,.15,490,0x17182c,0,-.22,55);
-function tower(x,z){var w=12+rnd()*12,d=12+rnd()*12,h=20+rnd()*65;var m=new R.Mesh(new R.BoxGeometry(w,h,d),mats[Math.floor(rnd()*mats.length)]);m.position.set(x,h/2,z);scene.add(m);bb(w+.3,.25,d+.3,rnd()<.5?0x936aff:0x4bd9f4,x,h+.15,z);box(w*.55,2,d*.55,0x20203a,x,h+1,z);if(rnd()<.35)bb(.3,5,.3,0xff648b,x,h+4,z);}
+function tower(x,z){var w=12+rnd()*12,d=12+rnd()*12,h=20+rnd()*65;var m=new R.Mesh(new R.BoxGeometry(w,h,d),mats[Math.floor(rnd()*mats.length)]);m.position.set(x,h/2,z);scene.add(m);bb(w+.3,.25,d+.3,rnd()<.5?0x936aff:0x4bd9f4,x,h+.15,z);box(w*.55,2,d*.55,0x20203a,x,h+1,z);if(rnd()<.35)bb(.3,5,.3,0xff648b,x,h+4,z);if(roofGuests.length<300){for(var g=0;g<4&&roofGuests.length<300;g++){var gx=x+(g%2?1:-1)*w*.36,gz=z+(g<2?1:-1)*d*.36;roofGuests.push({x:gx,y:h+.3,z:gz,p:rnd()*6.28});}if(roofGuests.length%12===0){box(w*.7,.25,2.5,0x42345f,x,h*.62,z+d/2+1);roofGuests.push({x:x,y:h*.62+.15,z:z+d/2+1,p:rnd()*6.28});}if(roofGuests.length%20===0){var sign=new R.Mesh(new R.PlaneGeometry(w,2.8),new R.MeshBasicMaterial({map:tex('FELIZ ANO NOVO!',512,96,48,'#54248b'),side:R.DoubleSide}));sign.position.set(x,h+3,z+d/2);scene.add(sign);}}}
 for(var k=0;k<2;k++){for(var z=-95;z<=235;z+=30){tower(-175-k*34,z);tower(175+k*34,z);}for(var x=-135;x<=135;x+=30){tower(x,-105-k*34);tower(x,205+k*34);}}
 })();
 var CROWD=[];
@@ -397,6 +398,11 @@ joy.addEventListener("touchmove",function(e){for(var t of e.changedTouches)if(t.
 function je(){jx=jz=0;kn.style.left=kn.style.top="35px"}joy.addEventListener("touchend",je);joy.addEventListener("touchcancel",je);
 function rs(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener("resize",rs);rs();
 var clk=new R.Clock();
+var cityParts=[],cityDummy=new R.Object3D();
+(function(){var specs=[[.65,.65,.65],[.65,.85,.42],[.23,.72,.23],[.23,.72,.23],[.24,.6,.25],[.24,.6,.25],[.25,.16,.26]];for(var k=0;k<specs.length;k++){var p=specs[k],m=new R.InstancedMesh(new R.BoxGeometry(p[0],p[1],p[2]),new R.MeshBasicMaterial(),roofGuests.length);m.frustumCulled=false;for(var i=0;i<roofGuests.length;i++)m.setColorAt(i,new R.Color(k===0||k===2||k===3?0xe6ad83:k===6?0x75ffff:[0x9254ff,0xff569a,0x45cfff,0xffd052][i%4]));scene.add(m);cityParts.push(m);}
+for(var i=0;i<roofGuests.length;i+=20){var g=roofGuests[i],sp=new R.Sprite(new R.SpriteMaterial({map:tex('@'+SEGUIDORES[i%SEGUIDORES.length],512,96,42,'#24143e'),depthTest:true}));sp.position.set(g.x,g.y+2.8,g.z);sp.scale.set(4.5,.85,1);scene.add(sp);var em=new R.Sprite(new R.SpriteMaterial({map:tex('💜',128,128,76,'transparent'),transparent:true}));em.position.set(g.x,g.y+4,g.z);em.scale.set(1.2,1.2,1);scene.add(em);cityEmojis.push(em);}
+})();
+function animateCity(t){for(var i=0;i<roofGuests.length;i++){var g=roofGuests[i],b=Math.sin(t*3+g.p)*.12,sw=Math.sin(t*4+g.p);for(var k=0;k<cityParts.length;k++){var ox=[0,0,-.45,.45,-.17,.17,.45][k],oy=[1.85,1.12,1.15,1.15,.35,.35,1.5][k];cityDummy.position.set(g.x+ox,g.y+oy+b,g.z);cityDummy.rotation.set(0,0,k===2?-.6-sw*.5:k===3?1+sw*.6:0);cityDummy.updateMatrix();cityParts[k].setMatrixAt(i,cityDummy.matrix);}}for(var k=0;k<cityParts.length;k++)cityParts[k].instanceMatrix.needsUpdate=true;for(var i=0;i<cityEmojis.length;i++)cityEmojis[i].material.opacity=.55+.45*Math.sin(t*2+i);}
 var confettiCount=1200,confettiMesh=new R.InstancedMesh(new R.PlaneGeometry(.22,.38),new R.MeshBasicMaterial({side:R.DoubleSide}),confettiCount),confettiDummy=new R.Object3D(),confettiData=[],confettiColors=[0xffcc33,0xc084fc,0x42e8ff,0xff529a,0xffffff,0x75ff8c];
 for(var ci=0;ci<confettiCount;ci++){confettiData.push({x:Math.random()*245-122.5,y:Math.random()*36+2,z:Math.random()*166-12,v:1.1+Math.random()*2.4,p:Math.random()*6.28});confettiMesh.setColorAt(ci,new R.Color(confettiColors[ci%confettiColors.length]));}
 confettiMesh.frustumCulled=false;confettiMesh.instanceMatrix.setUsage(R.DynamicDrawUsage);scene.add(confettiMesh);
@@ -420,7 +426,7 @@ r.legs.forEach(function(p,i){p.rotation.x=r.sit?-1.45:(mvv?Math.sin(t*10+i*3.14)
 if(ch&&connected&&me){var key=me.position.x.toFixed(1)+":"+me.position.z.toFixed(1)+":"+sit,chg=key!==window._k;
 if((chg&&now-lastSend>250)||now-lastSend>5000){window._k=key;lastSend=now;ch.send({type:"broadcast",event:"pos",payload:{id:myid,u:myu,x:me.position.x,y:me.position.y,z:me.position.z,ry:me.rotation.y,s:sit,lk:LK}});
 document.getElementById("demo").textContent=(Object.keys(remotes).length+1)+" ao vivo"}}
-anim5(t,dt);anim6(t,dt);updateGuestTags(t);fallConfetti(t,dt);ren.render(scene,cam)}
+anim5(t,dt);anim6(t,dt);updateGuestTags(t);fallConfetti(t,dt);animateCity(t);ren.render(scene,cam)}
 
 var target=new R.Vector3(0,4,0),yaw=0,pitch=.6,dist=155,auto=true,drag=null,tagPool=[];
 function showCamera(t,dt){if(auto)yaw+=dt*.09;cam.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*dist,target.y+Math.sin(pitch)*dist,target.z+Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(target);}
