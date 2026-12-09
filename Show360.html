@@ -81,7 +81,7 @@ if(c.glasses){var gl=new R.Mesh(new R.BoxGeometry(.8,.18,.06),M(0x050505));gl.po
 [-1,1].forEach(function(s){var p=new R.Group();p.position.set(s*.62,1.75,0);var a=new R.Mesh(new R.BoxGeometry(.24,.85,.26),M(c.out));a.position.y=-.38;p.add(a);var h=new R.Mesh(new R.SphereGeometry(.17,10,8),sk);h.position.y=-.85;p.add(h);g.add(p);g[s<0?"aL":"aR"]=p});
 g.legs=[];[-1,1].forEach(function(s){var p=new R.Group();p.position.set(s*.25,.7,0);var l=new R.Mesh(new R.BoxGeometry(.32,.7,.34),M(c.pants));l.position.y=-.35;p.add(l);var sh=new R.Mesh(new R.BoxGeometry(.36,.16,.5),M(c.shoe||0xffffff));sh.position.set(0,-.72,.07);p.add(sh);g.add(p);g.legs.push(p)});
 g.head=hd;dress(hd,c);if(name)g.add(label(name));return g}
-function gy(x,z){if(x>=-51&&x<=-37&&z>=-41&&z<=-17)return 4;if(Math.abs(x)<75&&z>=48.2&&z<96.2)return .5+Math.floor((z-48.2)/1.6)*.65;if(Math.abs(x)>=37.225&&Math.abs(x)<74.425&&z>-18&&z<48)return .5+Math.floor((Math.abs(x)-37.225)/1.55)*.65;if(Math.abs(x)<16&&z<-16)return 2.05;return 0}
+function gy(x,z){if(x>=-51&&x<=-37&&z>=-41&&z<=-17)return 4;if(Math.abs(x)<75&&z>=48.2&&z<96.2)return .5+Math.floor((z-48.2)/1.6)*.32;if(Math.abs(x)>=37.225&&Math.abs(x)<74.425&&z>-18&&z<48)return .5+Math.floor((Math.abs(x)-37.225)/1.55)*.32;if(Math.abs(x)<16&&z<-16)return 2.05;return 0}
 var band=[];[5,1,2,3,4,0,6].forEach(function(k,i){var m=mk(BANDA[k]);m.position.set(-9+i*3,2.05,-21);m.rotation.y=0;m.rotation.y=Math.PI*0+0;m.scale.setScalar(1.15);scene.add(m);band.push(m)});
 var bots=[],NOM=["fa","show","virada","rei","luz","neon","festa","star","pop","dj"];
 for(var i=0;i<60;i++){var x,z;if(i<36){x=-14+Math.random()*28;z=-11+Math.random()*19}else{x=-17+Math.random()*34;z=15+Math.random()*14}
@@ -209,7 +209,7 @@ function fence(x1,z1,x2,z2,y0,h){var dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz),ry=-M
 var p=new R.Mesh(new R.PlaneGeometry(L,h),new R.MeshBasicMaterial({map:tx,transparent:true,side:R.DoubleSide,depthWrite:false,alphaTest:.3}));p.position.set((x1+x2)/2,y0+h/2,(z1+z2)/2);p.rotation.y=ry;scene.add(p);
 var r=box(L,.08,.08,0xaab0c0,(x1+x2)/2,y0+h,(z1+z2)/2);r.rotation.y=ry;var n=Math.max(1,Math.round(L/2.5));for(var k=0;k<=n;k++)box(.1,h+.1,.1,0x8890a0,x1+dx*k/n,y0+(h+.1)/2,z1+dz*k/n)}
 fence(-30,-7,-30,7,4,1.5);fence(-30,-7,-15,-7,4,1.5);fence(-30,7,-15,7,4,1.5);fence(-15,-7,-15,-2,4,1.5);fence(-15,2,-15,7,4,1.5);
-fence(-30,13.6,-3,13.6,0,1.3);fence(3,13.6,30,13.6,0,1.3);fence(17,-13,17,-1.5,0,1.3);fence(17,1.5,17,13,0,1.3);
+
 // neon
 for(var i=0;i<10;i++)ledS.push(bb(60,.08,.08,0x6ee7f0,0,i*.5+.27,14.24+1.6*i));
 for(var j=0;j<8;j++)ledS.push(bb(.08,.08,26,0xc9a0ff,18+1.5*j+.04,(j+1)*.5+.02,0));
@@ -223,8 +223,8 @@ var CROWD=[];
 // Sixfold central floor: 72 x 60 instead of 30 x 24.
 box(180,.2,180,0x1a1040,0,-.1,35);
 for(var x=-35;x<=35;x+=1.3)for(var z=-12;z<=46;z+=1.3){if(Math.abs(x)<2||Math.abs(x-18)<1.4||Math.abs(x+18)<1.4||Math.abs(z-17)<1.5)continue;CROWD.push([x,0,z]);}
-for(var k=0;k<30;k++){var h=.5+k*.65,z=49+k*1.6;box(150,h,1.6,k%2?0x2d1f66:0x3a2a80,0,h/2,z);bb(150,.08,.08,0x6ee7f0,0,h+.04,z-.76);for(var x=-73;x<=73;x+=1.2)if(Math.abs(x)>2&&Math.abs(Math.abs(x)-35)>1.5)CROWD.push([x,h,z]);}
-for(var k=0;k<24;k++){var h=.5+k*.65;[-1,1].forEach(function(side){var x=side*(38+k*1.55);box(1.55,h,66,k%2?0x2d1f66:0x3a2a80,x,h/2,15);bb(.08,.08,66,0xc9a0ff,x-side*.73,h+.04,15);for(var z=-16;z<=46;z+=1.2)if(Math.abs(z-15)>2)CROWD.push([x,h,z]);});}
+for(var k=0;k<30;k++){var h=.5+k*.32,z=49+k*1.6;box(150,.55,1.6,k%2?0x2d1f66:0x3a2a80,0,h-.275,z);bb(150,.08,.08,0x6ee7f0,0,h+.04,z-.76);for(var x=-73;x<=73;x+=1.2)if(Math.abs(x)>2&&Math.abs(Math.abs(x)-35)>1.5)CROWD.push([x,h,z]);}
+for(var k=0;k<24;k++){var h=.5+k*.32;[-1,1].forEach(function(side){var x=side*(38+k*1.55);box(1.55,.55,66,k%2?0x2d1f66:0x3a2a80,x,h-.275,15);bb(.08,.08,66,0xc9a0ff,x-side*.73,h+.04,15);for(var z=-16;z<=46;z+=1.2)if(Math.abs(z-15)>2)CROWD.push([x,h,z]);});}
 box(14,4,24,0x2d1f66,-44,2,-29);bb(14,.1,.15,0xffd27a,-44,4.06,-17.1);
 for(var x=-50;x<=-38;x+=1.4)for(var z=-39;z<=-19;z+=1.4)CROWD.push([x,4,z]);
 for(var i=CROWD.length-1;i>0;i--){var j=(Math.random()*(i+1))|0,tmp=CROWD[i];CROWD[i]=CROWD[j];CROWD[j]=tmp;}
