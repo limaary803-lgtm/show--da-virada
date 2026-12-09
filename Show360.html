@@ -186,11 +186,11 @@ if(me&&!holding){var best=null,bd2=3.4;NPCS.forEach(function(n){var d=Math.hypot
 if(best&&askCD<=0&&!askOn){askOn=best;document.getElementById("askt").textContent=(best===bartender?"🍸 Barman: ":"🧑‍🍳 Garçom: ")+"Quer uma soda?";askEl.style.display="block"}
 else if(askOn&&!best){askOn=null;askEl.style.display="none"}}}
 // câmera: seguir (arraste para girar) e drone
-var yaw=0,drone=false,dOff=0,CAMF={x:0,z:-1},dragX=null;
-function camUpdate(t,dt){if(rec){recCam(t);return}var dp,lp,py=P.y;if(drone){var a=t*.18+dOff;dp=new R.Vector3(P.x+Math.sin(a)*15,py+10+Math.sin(t*.3)*1.5,P.z+Math.cos(a)*15);lp=new R.Vector3(P.x,py+2,P.z)}
+var yaw=0,drone=false,firstPerson=true,eyePitch=0,dOff=0,CAMF={x:0,z:-1},dragX=null;
+function camUpdate(t,dt){if(me)me.visible=!firstPerson||drone||rec;if(rec){recCam(t);return}var dp,lp,py=P.y;if(firstPerson&&!drone){CAMF.x=-Math.sin(yaw);CAMF.z=-Math.cos(yaw);cam.position.set(P.x,py+2.65,P.z);cam.lookAt(P.x+CAMF.x*Math.cos(eyePitch)*10,py+2.65+Math.sin(eyePitch)*10,P.z+CAMF.z*Math.cos(eyePitch)*10);cam.zoom=camZoom;cam.updateProjectionMatrix();return}if(drone){var a=t*.18+dOff;dp=new R.Vector3(P.x+Math.sin(a)*15,py+10+Math.sin(t*.3)*1.5,P.z+Math.cos(a)*15);lp=new R.Vector3(P.x,py+2,P.z)}
 else{dp=new R.Vector3(P.x+Math.sin(yaw)*9,py+5.2,P.z+Math.cos(yaw)*9);lp=new R.Vector3(P.x-Math.sin(yaw)*7,py+2,P.z-Math.cos(yaw)*7)}
 dp.x=Math.max(-30.4,Math.min(30.4,dp.x));dp.z=Math.max(-30,Math.min(30.4,dp.z));var fx=lp.x-dp.x,fz=lp.z-dp.z,fl=Math.hypot(fx,fz)||1;CAMF.x=fx/fl;CAMF.z=fz/fl;dp.y=Math.max(py+1.5,dp.y+camHeight);cam.position.copy(dp);cam.lookAt(lp);cam.zoom=camZoom;cam.updateProjectionMatrix()}
-document.getElementById("dr").onclick=function(){drone=!drone;this.textContent=drone?"🧍":"🚁"};
+document.getElementById("dr").onclick=function(){if(firstPerson){firstPerson=false;drone=false;this.textContent="🚁";this.title="Visão aérea"}else if(!drone){drone=true;this.textContent="👁";this.title="Primeira pessoa"}else{drone=false;firstPerson=true;this.textContent="🧍";this.title="Terceira pessoa"}};document.getElementById("dr").textContent="🧍";document.getElementById("dr").title="Terceira pessoa";
 var cvs=ren.domElement;cvs.addEventListener("pointerdown",function(e){dragX=e.clientX});
 cvs.addEventListener("pointermove",function(e){if(dragX===null)return;var d=e.clientX-dragX;dragX=e.clientX;yaw-=d*.008;dOff-=d*.008});
 ["pointerup","pointercancel","pointerleave"].forEach(function(n){cvs.addEventListener(n,function(){dragX=null})});
@@ -439,7 +439,7 @@ var start360Original=start;start=function(u){start360Original(u);panel.style.dis
 var fingers=new Map(),gestureDistance=0;
 cv.style.touchAction="none";
 cv.addEventListener("pointerdown",function(e){if(e.pointerType!=="touch")return;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size===2){var p=Array.from(fingers.values());gestureDistance=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}},{capture:true});
-cv.addEventListener("pointermove",function(e){if(e.pointerType!=="touch"||!fingers.has(e.pointerId))return;var old=fingers.get(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size>=2){e.stopImmediatePropagation();var p=Array.from(fingers.values()),d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(gestureDistance>0&&d>0){if(me)camZoom=Math.max(.4,Math.min(3,camZoom*d/gestureDistance));else dist=Math.max(5,Math.min(340,dist*gestureDistance/d));}gestureDistance=d;dragX=e.clientX;drag=[e.clientX,e.clientY];}else if(me){camHeight=Math.max(-4,Math.min(30,camHeight+(e.clientY-old.y)*.06));}},{capture:true});
+cv.addEventListener("pointermove",function(e){if(e.pointerType!=="touch"||!fingers.has(e.pointerId))return;var old=fingers.get(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size>=2){e.stopImmediatePropagation();var p=Array.from(fingers.values()),d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(gestureDistance>0&&d>0){if(me)camZoom=Math.max(.4,Math.min(3,camZoom*d/gestureDistance));else dist=Math.max(5,Math.min(340,dist*gestureDistance/d));}gestureDistance=d;dragX=e.clientX;drag=[e.clientX,e.clientY];}else if(me){if(firstPerson&&!drone)eyePitch=Math.max(-1.35,Math.min(1.35,eyePitch+(e.clientY-old.y)*.006));else camHeight=Math.max(-4,Math.min(30,camHeight+(e.clientY-old.y)*.06));}},{capture:true});
 function releaseCameraFinger(e){fingers.delete(e.pointerId);gestureDistance=0;if(fingers.size===1){var p=Array.from(fingers.values())[0];dragX=p.x;drag=[p.x,p.y]}}
 cv.addEventListener("pointerup",releaseCameraFinger);cv.addEventListener("pointercancel",releaseCameraFinger);cv.addEventListener("lostpointercapture",releaseCameraFinger);
 var qualityRatio=Math.min(devicePixelRatio||1,2.5),qualityMax=qualityRatio,qualityFrames=0,qualityTime=performance.now(),qualityGood=0;
