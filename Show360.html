@@ -149,7 +149,10 @@ var sc=document.createElement("canvas");sc.width=sc.height=64;var sxx=sc.getCont
 var smt=new R.CanvasTexture(sc),smoke=[];
 function spawnS(m){m.position.set((Math.random()-.5)*30,2.3,-17.5+Math.random()*2);m.userData={l:0,vx:(Math.random()-.5)*.4,vz:.3+Math.random()*.4}}
 for(var i=0;i<40;i++){var m=new R.Sprite(new R.SpriteMaterial({map:smt,color:0xcdb8ff,transparent:true,depthWrite:false,opacity:0}));spawnS(m);m.userData.l=Math.random()*6;scene.add(m);smoke.push(m)}
-function anim2(t,dt){
+var co2Jets=[];
+for(var j=0;j<8;j++){var x=-15+j*30/7;box(.65,.35,.65,0x222233,x,2.2,-14);for(var p=0;p<8;p++){var jet=new R.Sprite(new R.SpriteMaterial({map:smt,color:0xffffff,transparent:true,depthWrite:false,opacity:0}));scene.add(jet);co2Jets.push({m:jet,x:x,j:j,p:p});}}
+function animateCO2(t){co2Jets.forEach(function(o){var cycle=(t+o.j*.11)%9,age=cycle-o.p*.13;var active=age>=0&&age<1.9; o.m.visible=active;if(active){o.m.position.set(o.x+Math.sin(age*5+o.p)*age*.35,2.5+age*8,-14);o.m.scale.set(1.2+age*2.2,2+age*3,1);o.m.material.opacity=.75*Math.min(1,age*8)*(1-age/1.9);}});}
+function anim2(t,dt){animateCO2(t);
 smoke.forEach(function(m){var d=m.userData;d.l+=dt;if(d.l>6)spawnS(m);var k=d.l/6;m.position.y=2.3+d.l*.5;m.position.x+=d.vx*dt;m.position.z+=d.vz*dt;m.scale.setScalar(3+k*6);m.material.opacity=.22*Math.sin(Math.PI*Math.min(1,k))});
 waiters.forEach(function(m){var a=t*.35+m.ph;m.position.z=Math.sin(a)*5.5;m.rotation.y=Math.cos(a)>0?0:Math.PI;m.legs.forEach(function(p,i){p.rotation.x=Math.sin(t*9+i*3.14)*.6});m.aR.rotation.z=1.2;m.aL.rotation.z=-.3});
 guards.forEach(function(m,i){m.head.rotation.y=Math.sin(t*.5+i)*.5;m.aL.rotation.z=-.15;m.aR.rotation.z=.15});
