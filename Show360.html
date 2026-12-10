@@ -430,7 +430,25 @@ var screen=new R.Mesh(new R.PlaneGeometry(12,8),new R.MeshBasicMaterial({map:lte
 }
 box(8,.2,10,stone,0,.12,-1);crownLights.push(bb(.18,.08,10,0xb66aff,-3.9,.25,-1),bb(.18,.08,10,0xb66aff,3.9,.25,-1));
 })();
-function animateCrown(t){crownLights.forEach(function(m,i){m.material.color.setHSL(.75+.07*Math.sin(t*.7+i*.3),.85,.62);});}
+
+// Long-range sky searchlights; visual beams only, no expensive dynamic lights.
+var skyCannons=[];
+(function(){
+ var colors=[0xffffff,0x9bdcff,0xbca0ff,0xffffff,0xffffff,0xbca0ff,0x9bdcff,0xffffff];
+ var geo=new R.CylinderGeometry(5,.32,180,12,1,true);geo.translate(0,90,0);
+ var coreGeo=new R.CylinderGeometry(1.8,.16,180,8,1,true);coreGeo.translate(0,90,0);
+ for(var i=0;i<8;i++){
+  var x=(i<4?-1:1)*(27+(i%4)*8),y=24-(i%4)*2,z=-30;
+  var pivot=new R.Group();pivot.position.set(x,y,z);scene.add(pivot);
+  var housing=new R.Mesh(new R.CylinderGeometry(.85,1.05,1.5,12),new R.MeshLambertMaterial({color:0x252735}));pivot.add(housing);
+  var lens=new R.Mesh(new R.CylinderGeometry(.72,.72,.12,12),new R.MeshBasicMaterial({color:colors[i]}));lens.position.y=.82;pivot.add(lens);
+  var beam=new R.Mesh(geo,new R.MeshBasicMaterial({color:colors[i],transparent:true,opacity:.065,depthWrite:false,side:R.DoubleSide,blending:R.AdditiveBlending}));pivot.add(beam);
+  var core=new R.Mesh(coreGeo,new R.MeshBasicMaterial({color:colors[i],transparent:true,opacity:.13,depthWrite:false,side:R.DoubleSide,blending:R.AdditiveBlending}));pivot.add(core);
+  skyCannons.push({pivot:pivot,phase:i*.83,side:i<4?-1:1});
+ }
+})();
+function animateSkyCannons(t){for(var i=0;i<skyCannons.length;i++){var c=skyCannons[i];c.pivot.rotation.z=c.side*(.24+.23*Math.sin(t*.48+c.phase));c.pivot.rotation.x=.28*Math.sin(t*.37+c.phase);}}
+function animateCrown(t){animateSkyCannons(t);crownLights.forEach(function(m,i){m.material.color.setHSL(.75+.07*Math.sin(t*.7+i*.3),.85,.62);});}
 var floorNeon=[];for(var fi=0;fi<8;fi++){floorNeon.push(bb(.09,.025,126,0x9b4dff,-77+fi*22,.035,53));}function animateFloor(t){floorNeon.forEach(function(m,i){m.material.color.setHSL((t*.08+i*.12)%1,.9,.55);});}
 var confettiCount=1200,confettiMesh=new R.InstancedMesh(new R.PlaneGeometry(.22,.38),new R.MeshBasicMaterial({side:R.DoubleSide}),confettiCount),confettiDummy=new R.Object3D(),confettiData=[],confettiColors=[0xffcc33,0xc084fc,0x42e8ff,0xff529a,0xffffff,0x75ff8c];
 for(var ci=0;ci<confettiCount;ci++){confettiData.push({x:Math.random()*305-152.5,y:Math.random()*36+2,z:Math.random()*204-12,v:1.1+Math.random()*2.4,p:Math.random()*6.28});confettiMesh.setColorAt(ci,new R.Color(confettiColors[ci%confettiColors.length]));}
