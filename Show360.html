@@ -578,7 +578,7 @@ if(new URLSearchParams(location.search).get('entrada')==='1'){
 const gate=document.getElementById('gate'),field=document.getElementById('h'),msg=document.getElementById('msg');
 gate.style.cssText='display:flex;z-index:10000';gate.querySelector('p').textContent='Digite seu próprio @ do Instagram. O acesso é exclusivo para seguidores cadastrados.';
 try{field.value=localStorage.getItem('showGuest')||''}catch(e){}
-const allowed=new Set(SEGUIDORES);
+const allowed=new Set(SEGUIDORES);allowed.add('a_rysousa');const preview=document.getElementById('pv');preview.style.cssText='display:block;width:80px;height:100px;margin:0 auto 6px';gate.querySelector('div').style.maxHeight='85dvh';gate.querySelector('div').style.overflowY='auto';field.style.cssText='position:sticky;top:0;z-index:2;background:#120a29;color:white';field.placeholder='Digite seu @ do Instagram';gate.querySelector('div').scrollTop=0;
 document.getElementById('go').onclick=function(){const u=field.value.trim().toLowerCase().replace(/^@/,'');if(!allowed.has(u)){msg.textContent='@ não localizado. Siga @a_rysousa e aguarde a atualização.';return;}try{localStorage.setItem('showGuest',u)}catch(e){}start(u);const i=SEAT[u];if(i!==undefined){const p=CROWD[i];me.position.set(p[0],p[1],p[2]);}msg.textContent='';};
 field.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('go').click()});
 const photo=document.createElement('button');photo.textContent='📸 Print / Repostar';photo.style.cssText='position:fixed;right:12px;bottom:85px;z-index:20;padding:12px;border-radius:12px';document.body.appendChild(photo);
