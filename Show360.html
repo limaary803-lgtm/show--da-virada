@@ -573,5 +573,17 @@ window.addEventListener('blur',()=>{held={};finger=null;last=null});
 
 setLite(true);
 (function(){var quality=document.createElement('button');quality.textContent='Imagem HD';quality.style.cssText='position:fixed;right:12px;top:195px;z-index:10;padding:10px';document.body.appendChild(quality);var mode=1;function apply(){var gl=ren.getContext(),limit=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),gl.getParameter(gl.MAX_TEXTURE_SIZE)),w=innerWidth,h=innerHeight,ratio=mode===2?Math.min(7680/Math.max(w,h),4320/Math.min(w,h),limit/Math.max(w,h)):mode===1?Math.min(devicePixelRatio||1,2):.8;ren.setPixelRatio(ratio);ren.setSize(w,h);quality.textContent=mode===2?'Imagem até 8K':mode===1?'Imagem HD':'Imagem leve'}quality.onclick=function(){mode=(mode+1)%3;apply()};addEventListener('resize',apply);apply()})();
+
+if(new URLSearchParams(location.search).get('entrada')==='1'){
+const gate=document.getElementById('gate'),field=document.getElementById('h'),msg=document.getElementById('msg');
+gate.style.cssText='display:flex;z-index:10000';gate.querySelector('p').textContent='Digite seu próprio @ do Instagram. O acesso é exclusivo para seguidores cadastrados.';
+try{field.value=localStorage.getItem('showGuest')||''}catch(e){}
+const allowed=new Set(SEGUIDORES);
+document.getElementById('go').onclick=function(){const u=field.value.trim().toLowerCase().replace(/^@/,'');if(!allowed.has(u)){msg.textContent='@ não localizado. Siga @a_rysousa e aguarde a atualização.';return;}try{localStorage.setItem('showGuest',u)}catch(e){}start(u);const i=SEAT[u];if(i!==undefined){const p=CROWD[i];me.position.set(p[0],p[1],p[2]);}msg.textContent='';};
+field.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('go').click()});
+const photo=document.createElement('button');photo.textContent='📸 Print / Repostar';photo.style.cssText='position:fixed;right:12px;bottom:85px;z-index:20;padding:12px;border-radius:12px';document.body.appendChild(photo);
+photo.onclick=()=>{if(!me)return;ren.render(scene,cam);const out=document.createElement('canvas');out.width=ren.domElement.width;out.height=ren.domElement.height;const ctx=out.getContext('2d');ctx.drawImage(ren.domElement,0,0);const fs=Math.max(16,Math.round(out.width*.035));ctx.font='bold '+fs+'px sans-serif';ctx.fillStyle='#190c36';ctx.fillRect(0,out.height-fs*3,out.width,fs*3);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('SHOW DA VIRADA • @'+myu,out.width/2,out.height-fs*1.7);ctx.font=fs*.8+'px sans-serif';ctx.fillText('Siga @a_rysousa • homenagem de fãs não oficial',out.width/2,out.height-fs*.55);out.toBlob(async blob=>{if(!blob){say('Não foi possível tirar o print');return;}const file=new File([blob],'show-da-virada.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Show da Virada'});return}catch(e){if(e.name==='AbortError')return;}}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);say('Print salvo. Publique no Instagram!');},'image/png');};
+}
+
 loop();
 </script></body></html>
