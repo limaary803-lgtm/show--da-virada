@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Show da Virada</title>
+<title>Link do Criador — Show da Virada</title>
 <style>
 :root{color-scheme:dark;--bg:#0b0618;--a:#c9a0ff;--b:#6ee7f0}
 html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;font-family:system-ui,sans-serif;color:#fff;touch-action:none}
@@ -601,14 +601,22 @@ droneRecorder.start(1000);recStart=performance.now();recClock.style.display='blo
 
 let reelActive=false,reelTimeout=null,reelRestore=null,reelDuration=48;
 const reelBtn=document.createElement('button');reelBtn.textContent='🎬 Reel 48s';reelBtn.style.cssText='position:fixed;right:12px;top:245px;z-index:12;padding:12px';document.body.appendChild(reelBtn);
-const reelPath=[[0,145,70,135,0,12,20],[8,80,42,105,0,5,35],[16,20,12,78,0,3,30],[24,-55,18,45,0,4,15],[32,45,22,28,0,8,-22],[40,0,16,30,0,10,-25],[48,0,78,145,0,8,25]];
+let reelPath;
+function chooseReelPath(){
+ const pick=(f,fallback)=>{const a=CROWD.filter(f);return a.length?a[Math.floor(Math.random()*a.length)]:fallback;};
+ const p=pick(q=>q[1]===0&&Math.abs(q[0])<65&&q[2]>10&&q[2]<95,[20,0,40]);
+ const a=pick(q=>q[2]>125&&q[2]<170&&Math.abs(q[0])<110,[30,4,140]);
+ const v=pick(q=>q[0]<-82&&q[0]>-96&&q[2]<-18&&q[2]>-40,[ -89,4,-29]);
+ reelPath=[[0,145,95,190,0,8,60],[6,65,55,135,0,4,55],[12,p[0]+7,p[1]+6,p[2]+11,p[0],p[1]+2,p[2]],[18,p[0]-7,p[1]+5,p[2]+9,p[0],p[1]+2,p[2]],[24,a[0]+9,a[1]+12,a[2]-14,a[0],a[1]+2,a[2]],[30,a[0]-9,a[1]+9,a[2]-10,a[0],a[1]+2,a[2]],[36,v[0]+12,v[1]+9,v[2]+13,v[0],v[1]+2,v[2]],[42,v[0]+7,v[1]+6,v[2]+8,v[0],v[1]+2,v[2]],[48,0,95,185,0,8,55]];
+}
+chooseReelPath();
 const reelCamera=function(){const elapsed=Math.min(48,(window.__offlineReel?window.__offlineReelTime:(performance.now()-recStart)/1000)*48/reelDuration);let j=0;while(j<reelPath.length-2&&elapsed>reelPath[j+1][0])j++;const a=reelPath[j],b=reelPath[j+1],u=(elapsed-a[0])/(b[0]-a[0]),k=u*u*(3-2*u);const v=n=>a[n]+(b[n]-a[n])*k;pos.set(v(1),v(2),v(3));cam.position.copy(pos);cam.lookAt(v(4),v(5),v(6));};
 const manualFlight=flight;flight=function(t,dt){if(reelActive)reelCamera();else manualFlight(t,dt)};
 function finishReel(){if(!reelActive)return;reelActive=false;reelDuration=48;clearTimeout(reelTimeout);if(reelRestore)reelRestore();reelBtn.textContent='🎬 Reel 48s';}
 reelBtn.onclick=function(){if(reelActive){if(droneRecorder&&droneRecorder.state==='recording')drRec.click();finishReel();return;}if(droneRecorder&&droneRecorder.state!=='inactive'){say('Encerre a gravação atual');return;}
 const oldSize=ren.getSize(new R.Vector2()),oldRatio=ren.getPixelRatio(),oldAspect=cam.aspect,oldZoom=cam.zoom,oldStyle=cv.style.cssText,wasFlying=flying;
 if(!flying)toggle.click();reelRestore=()=>{window.__reelRecording=false;ren.setPixelRatio(oldRatio);ren.setSize(oldSize.x,oldSize.y);cv.style.cssText=oldStyle;cam.aspect=oldAspect;cam.zoom=oldZoom;cam.updateProjectionMatrix();if(!wasFlying&&flying)toggle.click();};
-ren.setPixelRatio(1);ren.setSize(1080,1920,false);window.__reelRecording=true;cv.style.cssText='display:block;width:auto;height:100vh;max-width:100vw;object-fit:contain;margin:auto';cam.aspect=9/16;cam.zoom=1;cam.updateProjectionMatrix();reelActive=true;recStart=performance.now();reelCamera();ren.render(scene,cam);drRec.click();if(!droneRecorder||droneRecorder.state!=='recording'){finishReel();return;}const done=droneRecorder.onstop;droneRecorder.onstop=e=>{const elapsed=(performance.now()-recStart)/1000,expected=reelDuration;done(e);finishReel();if(elapsed<expected-1)say('Gravação interrompida antes do tempo previsto. Mantenha a tela aberta e tente novamente.')};const err=droneRecorder.onerror;droneRecorder.onerror=e=>{finishReel();err(e)};reelBtn.textContent='⏹ Parar Reel';reelTimeout=setTimeout(()=>{if(droneRecorder.state==='recording')drRec.click()},reelDuration*1000);};
+ren.setPixelRatio(1);ren.setSize(1080,1920,false);window.__reelRecording=true;cv.style.cssText='display:block;width:auto;height:100vh;max-width:100vw;object-fit:contain;margin:auto';cam.aspect=9/16;cam.zoom=1;cam.updateProjectionMatrix();chooseReelPath();reelActive=true;recStart=performance.now();reelCamera();ren.render(scene,cam);drRec.click();if(!droneRecorder||droneRecorder.state!=='recording'){finishReel();return;}const done=droneRecorder.onstop;droneRecorder.onstop=e=>{const elapsed=(performance.now()-recStart)/1000,expected=reelDuration;done(e);finishReel();if(elapsed<expected-1)say('Gravação interrompida antes do tempo previsto. Mantenha a tela aberta e tente novamente.')};const err=droneRecorder.onerror;droneRecorder.onerror=e=>{finishReel();err(e)};reelBtn.textContent='⏹ Parar Reel';reelTimeout=setTimeout(()=>{if(droneRecorder.state==='recording')drRec.click()},reelDuration*1000);};
 const testReelBtn=document.createElement('button');testReelBtn.textContent='🎬 Full HD 40s otimizado';testReelBtn.style.cssText='position:fixed;right:12px;top:295px;z-index:12;padding:10px';document.body.appendChild(testReelBtn);testReelBtn.textContent='🎬 Render Full HD 40s';
 testReelBtn.onclick=async()=>{
 if(reelActive||window.__offlineReel||(droneRecorder&&droneRecorder.state!=='inactive'))return;
@@ -626,7 +634,7 @@ encoder.configure(config);
 const oldSize=ren.getSize(new R.Vector2()),oldRatio=ren.getPixelRatio(),oldAspect=cam.aspect,oldZoom=cam.zoom,oldStyle=cv.style.cssText,wasFlying=flying;
 restore=()=>{window.__offlineReel=false;window.__reelRecording=false;reelActive=false;reelDuration=48;ren.setPixelRatio(oldRatio);ren.setSize(oldSize.x,oldSize.y);cv.style.cssText=oldStyle;cam.aspect=oldAspect;cam.zoom=oldZoom;cam.updateProjectionMatrix();if(!wasFlying&&flying)toggle.click();clk.getDelta();};
 if(!flying)toggle.click();
-window.__offlineReel=true;window.__reelRecording=true;reelActive=true;reelDuration=40;
+chooseReelPath();window.__offlineReel=true;window.__reelRecording=true;reelActive=true;reelDuration=40;
 ren.setPixelRatio(1);ren.setSize(1080,1920,false);cam.aspect=9/16;cam.zoom=1;cam.updateProjectionMatrix();
 const start=clk.elapsedTime;
 for(let i=0;i<1200;i++){
