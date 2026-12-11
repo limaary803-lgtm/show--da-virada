@@ -276,7 +276,7 @@ document.getElementById("e2").onclick=function(){if(!me)return;emoteT=3;excite=5
 var shoulderPairs=[];for(var si=0;si<NC-1;si+=34){var base=CROWD[si],other=CROWD[si+1];if(!base||!other)continue;shoulderPairs.push([si,si+1]);CROWD[si+1]=[base[0],base[1]+2.15,base[2]];var p=CROWD[si+1],j=si+1;setS(iBody,j,p[0],p[1]+1.25,p[2],.95,1.1,.55);setS(iHead,j,p[0],p[1]+2.3,p[2],.62,.62,.62);setS(iHair,j,p[0],p[1]+2.36,p[2],.66,.66,.66);setS(iLeg,j,p[0],p[1]+.35,p[2]-.22,1.15,.45,.65);setS(iEL,j,p[0]-.22,p[1]+2.26,p[2]-.6,.14,.2,.08);setS(iER,j,p[0]+.22,p[1]+2.26,p[2]-.6,.14,.2,.08);AMP[j]=AMP[si];}
 [iBody,iHead,iHair,iLeg,iEL,iER].forEach(function(m){m.instanceMatrix.needsUpdate=true});ampFlush();
 var crowdMotionNext=0;
-function crowdMotion(t){if(t<crowdMotionNext)return;crowdMotionNext=t+(window.__reelRecording?.20:.075);for(var i=0;i<iBody.count;i++){var p=CROWD[i],x=p[0],y=p[1],z=p[2],ph=PH[i],v=t*(.45+(i%7)*.065)+ph,mode=Math.floor((v+ph)*.36+i%5)%5,k=.5+.5*Math.sin(v*2.1),l=.12*Math.sin(v*3),r=.12*Math.cos(v*3);if(mode===1)r=1.2+1.25*k;else if(mode===2)l=1.2+1.25*k;else if(mode===3){l=.8+1.5*k;r=.8+1.5*k;}else if(mode===4){l=.45+.55*k;r=.45+.55*(1-k);}if(phoneIds.has(i)){r=2.7;l=.3;}var lx=x-.62-.425*Math.sin(l),ly=y+1.77-.425*Math.cos(l),rx=x+.62+.425*Math.sin(r),ry=y+1.77-.425*Math.cos(r);setS(iAL,i,lx,ly,z,.24,.85,.26,-l);setS(iAR,i,rx,ry,z,.24,.85,.26,r);if(i%4===0&&!phoneIds.has(i)){setS(iSt,i,x+.62+.98*Math.sin(r),y+1.77-.98*Math.cos(r),z,.1,.55,.1,r);}else setS(iSt,i,0,-50,0,0,0,0);}iAL.instanceMatrix.needsUpdate=iAR.instanceMatrix.needsUpdate=iSt.instanceMatrix.needsUpdate=true;}
+function crowdMotion(t){if(t<crowdMotionNext)return;crowdMotionNext=t+(window.__offlineReel?0:window.__reelRecording?.20:.075);for(var i=0;i<iBody.count;i++){var p=CROWD[i],x=p[0],y=p[1],z=p[2],ph=PH[i],v=t*(.45+(i%7)*.065)+ph,mode=Math.floor((v+ph)*.36+i%5)%5,k=.5+.5*Math.sin(v*2.1),l=.12*Math.sin(v*3),r=.12*Math.cos(v*3);if(mode===1)r=1.2+1.25*k;else if(mode===2)l=1.2+1.25*k;else if(mode===3){l=.8+1.5*k;r=.8+1.5*k;}else if(mode===4){l=.45+.55*k;r=.45+.55*(1-k);}if(phoneIds.has(i)){r=2.7;l=.3;}var lx=x-.62-.425*Math.sin(l),ly=y+1.77-.425*Math.cos(l),rx=x+.62+.425*Math.sin(r),ry=y+1.77-.425*Math.cos(r);setS(iAL,i,lx,ly,z,.24,.85,.26,-l);setS(iAR,i,rx,ry,z,.24,.85,.26,r);if(i%4===0&&!phoneIds.has(i)){setS(iSt,i,x+.62+.98*Math.sin(r),y+1.77-.98*Math.cos(r),z,.1,.55,.1,r);}else setS(iSt,i,0,-50,0,0,0,0);}iAL.instanceMatrix.needsUpdate=iAR.instanceMatrix.needsUpdate=iSt.instanceMatrix.needsUpdate=true;}
 var festivalBallCanvas=document.createElement("canvas");festivalBallCanvas.width=1024;festivalBallCanvas.height=512;var fbc=festivalBallCanvas.getContext("2d");for(var k=0;k<8;k++){fbc.fillStyle=k%2?"#ffffff":"#813be8";fbc.fillRect(k*128,0,128,512);}fbc.fillStyle="#37106e";fbc.fillRect(0,180,1024,150);fbc.fillStyle="#ffffff";fbc.font="bold 68px Arial";fbc.textAlign="center";fbc.textBaseline="middle";fbc.fillText("@a_rysousa",256,255);fbc.fillText("@a_rysousa",768,255);var festivalBall=new R.Mesh(new R.SphereGeometry(3.2,32,20),new R.MeshLambertMaterial({map:new R.CanvasTexture(festivalBallCanvas)}));scene.add(festivalBall);
 function animateFestivalBall(t){var u=t*.095,x=72*Math.sin(u*1.17),z=53+61*Math.sin(u*.79+.8),b=Math.abs(Math.sin(t*1.65));festivalBall.position.set(x,6.3+9*b,z);festivalBall.rotation.x=t*.55;festivalBall.rotation.z=t*.7;}
 var tossGroups=[];for(var tg=0;tg<6;tg++){var tx=-55+(tg%3)*48,tz=25+Math.floor(tg/3)*55,group=[],fly=mk({hair:0x38251a,out:PO[tg],pants:0x263238,shoe:0x111111});scene.add(fly);for(var k=0;k<6;k++){var ang=k*Math.PI/3,m=mk({hair:0x17171c,out:PO[(tg+k+1)%PO.length],pants:0x263238,shoe:0x111111});m.position.set(tx+Math.cos(ang)*1.65,0,tz+Math.sin(ang)*1.65);m.rotation.y=Math.atan2(tx-m.position.x,tz-m.position.z);scene.add(m);group.push(m);}tossGroups.push({x:tx,z:tz,fly:fly,group:group,phase:tg*.73});}
@@ -483,7 +483,7 @@ var confettiCount=1200,confettiMesh=new R.InstancedMesh(new R.PlaneGeometry(.22,
 for(var ci=0;ci<confettiCount;ci++){confettiData.push({x:Math.random()*305-152.5,y:Math.random()*36+2,z:Math.random()*204-12,v:1.1+Math.random()*2.4,p:Math.random()*6.28});confettiMesh.setColorAt(ci,new R.Color(confettiColors[ci%confettiColors.length]));}
 confettiMesh.frustumCulled=false;confettiMesh.instanceMatrix.setUsage(R.DynamicDrawUsage);scene.add(confettiMesh);
 function fallConfetti(t,dt){var count=window.__reelRecording?300:confettiCount;confettiMesh.count=count;for(var ci=0;ci<count;ci++){var c=confettiData[ci];c.y-=c.v*dt;if(c.y<.5){c.y=32+Math.random()*12;c.x=Math.random()*305-152.5;c.z=Math.random()*204-12;}confettiDummy.position.set(c.x+Math.sin(t*1.1+c.p)*1.5,c.y,c.z+Math.cos(t*.8+c.p));confettiDummy.rotation.set(t*2+c.p,t*1.4+c.p,t*1.8+c.p);confettiDummy.updateMatrix();confettiMesh.setMatrixAt(ci,confettiDummy.matrix);}confettiMesh.instanceMatrix.needsUpdate=true;}
-var reelFxNext=0,reelFxLast=0;function loop(){requestAnimationFrame(loop);var dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;
+var reelFxNext=0,reelFxLast=0;function loop(){requestAnimationFrame(loop);if(window.__offlineReel)return;var dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;stepScene(t,dt)} function stepScene(t,dt){
 anim(t,dt);anim2(t,dt);anim3(t,dt);anim4(t,dt);beams.forEach(function(g,i){g.rotation.z=Math.sin(t*.9+i*1.6)*.55;g.rotation.x=Math.cos(t*.7+i)*.35});
 band.forEach(function(m,i){var b=Math.abs(Math.sin(t*4+i*.5));m.position.y=2.05+b*.25;m.aL.rotation.z=-.4-Math.sin(t*4+i)*.9;m.aR.rotation.z=.4+Math.sin(t*4+i+1)*.9;m.head.rotation.z=Math.sin(t*4+i)*.12});
 bots.forEach(function(m){var d=m.userData,y=gy(m.position.x,m.position.z);m.position.y=y+Math.abs(Math.sin(t*3+d.ph))*.25*(m.position.z<14?1:.4);m.aR.rotation.z=d.v>.5?2.6+Math.sin(t*6+d.ph)*.4:.3;m.aL.rotation.z=-.3});
@@ -502,7 +502,7 @@ r.legs.forEach(function(p,i){p.rotation.x=r.sit?-1.45:(mvv?Math.sin(t*10+i*3.14)
 if(ch&&connected&&me){var key=me.position.x.toFixed(1)+":"+me.position.z.toFixed(1)+":"+sit,chg=key!==window._k;
 if((chg&&now-lastSend>250)||now-lastSend>5000){window._k=key;lastSend=now;ch.send({type:"broadcast",event:"pos",payload:{id:myid,u:myu,x:me.position.x,y:me.position.y,z:me.position.z,ry:me.rotation.y,s:sit,lk:LK}});
 document.getElementById("demo").textContent=(Object.keys(remotes).length+1)+" ao vivo"}}
-anim5(t,dt);if(!window.__reelRecording||t>=reelFxNext){var fxdt=window.__reelRecording?Math.min(.25,Math.max(dt,t-reelFxLast)):dt;reelFxLast=t;reelFxNext=t+.10;anim6(t,dt);updateGuestTags(t);fallConfetti(t,fxdt);animateFloor(t);animateCity(t);animateFestival(t);animateCrown(t);}ren.render(scene,cam)}
+anim5(t,dt);if(window.__offlineReel||!window.__reelRecording||t>=reelFxNext){var fxdt=window.__reelRecording?Math.min(.25,Math.max(dt,t-reelFxLast)):dt;reelFxLast=t;reelFxNext=t+.10;anim6(t,dt);updateGuestTags(t);fallConfetti(t,fxdt);animateFloor(t);animateCity(t);animateFestival(t);animateCrown(t);}ren.render(scene,cam)}
 
 var target=new R.Vector3(0,4,0),yaw=0,pitch=.6,dist=155,auto=true,drag=null,tagPool=[];
 function showCamera(t,dt){if(auto)yaw+=dt*.09;cam.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*dist,target.y+Math.sin(pitch)*dist,target.z+Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(target);}
@@ -602,14 +602,49 @@ droneRecorder.start(1000);recStart=performance.now();recClock.style.display='blo
 let reelActive=false,reelTimeout=null,reelRestore=null,reelDuration=48;
 const reelBtn=document.createElement('button');reelBtn.textContent='🎬 Reel 48s';reelBtn.style.cssText='position:fixed;right:12px;top:245px;z-index:12;padding:12px';document.body.appendChild(reelBtn);
 const reelPath=[[0,145,70,135,0,12,20],[8,80,42,105,0,5,35],[16,20,12,78,0,3,30],[24,-55,18,45,0,4,15],[32,45,22,28,0,8,-22],[40,0,16,30,0,10,-25],[48,0,78,145,0,8,25]];
-const reelCamera=function(){const elapsed=Math.min(48,(performance.now()-recStart)/1000*48/reelDuration);let j=0;while(j<reelPath.length-2&&elapsed>reelPath[j+1][0])j++;const a=reelPath[j],b=reelPath[j+1],u=(elapsed-a[0])/(b[0]-a[0]),k=u*u*(3-2*u);const v=n=>a[n]+(b[n]-a[n])*k;pos.set(v(1),v(2),v(3));cam.position.copy(pos);cam.lookAt(v(4),v(5),v(6));};
+const reelCamera=function(){const elapsed=Math.min(48,(window.__offlineReel?window.__offlineReelTime:(performance.now()-recStart)/1000)*48/reelDuration);let j=0;while(j<reelPath.length-2&&elapsed>reelPath[j+1][0])j++;const a=reelPath[j],b=reelPath[j+1],u=(elapsed-a[0])/(b[0]-a[0]),k=u*u*(3-2*u);const v=n=>a[n]+(b[n]-a[n])*k;pos.set(v(1),v(2),v(3));cam.position.copy(pos);cam.lookAt(v(4),v(5),v(6));};
 const manualFlight=flight;flight=function(t,dt){if(reelActive)reelCamera();else manualFlight(t,dt)};
 function finishReel(){if(!reelActive)return;reelActive=false;reelDuration=48;clearTimeout(reelTimeout);if(reelRestore)reelRestore();reelBtn.textContent='🎬 Reel 48s';}
 reelBtn.onclick=function(){if(reelActive){if(droneRecorder&&droneRecorder.state==='recording')drRec.click();finishReel();return;}if(droneRecorder&&droneRecorder.state!=='inactive'){say('Encerre a gravação atual');return;}
 const oldSize=ren.getSize(new R.Vector2()),oldRatio=ren.getPixelRatio(),oldAspect=cam.aspect,oldZoom=cam.zoom,oldStyle=cv.style.cssText,wasFlying=flying;
 if(!flying)toggle.click();reelRestore=()=>{window.__reelRecording=false;ren.setPixelRatio(oldRatio);ren.setSize(oldSize.x,oldSize.y);cv.style.cssText=oldStyle;cam.aspect=oldAspect;cam.zoom=oldZoom;cam.updateProjectionMatrix();if(!wasFlying&&flying)toggle.click();};
 ren.setPixelRatio(1);ren.setSize(1080,1920,false);window.__reelRecording=true;cv.style.cssText='display:block;width:auto;height:100vh;max-width:100vw;object-fit:contain;margin:auto';cam.aspect=9/16;cam.zoom=1;cam.updateProjectionMatrix();reelActive=true;recStart=performance.now();reelCamera();ren.render(scene,cam);drRec.click();if(!droneRecorder||droneRecorder.state!=='recording'){finishReel();return;}const done=droneRecorder.onstop;droneRecorder.onstop=e=>{const elapsed=(performance.now()-recStart)/1000,expected=reelDuration;done(e);finishReel();if(elapsed<expected-1)say('Gravação interrompida antes do tempo previsto. Mantenha a tela aberta e tente novamente.')};const err=droneRecorder.onerror;droneRecorder.onerror=e=>{finishReel();err(e)};reelBtn.textContent='⏹ Parar Reel';reelTimeout=setTimeout(()=>{if(droneRecorder.state==='recording')drRec.click()},reelDuration*1000);};
-const testReelBtn=document.createElement('button');testReelBtn.textContent='🎬 Full HD 40s otimizado';testReelBtn.style.cssText='position:fixed;right:12px;top:295px;z-index:12;padding:10px';document.body.appendChild(testReelBtn);testReelBtn.onclick=()=>{if(reelActive||(droneRecorder&&droneRecorder.state!=='inactive'))return;reelDuration=40;reelBtn.click();};
+const testReelBtn=document.createElement('button');testReelBtn.textContent='🎬 Full HD 40s otimizado';testReelBtn.style.cssText='position:fixed;right:12px;top:295px;z-index:12;padding:10px';document.body.appendChild(testReelBtn);testReelBtn.textContent='🎬 Render Full HD 40s';
+testReelBtn.onclick=async()=>{
+if(reelActive||window.__offlineReel||(droneRecorder&&droneRecorder.state!=='inactive'))return;
+if(!window.VideoEncoder||!window.VideoFrame){say('Abra no Chrome atualizado para renderizar.');return;}
+let encoder, failure, cancelled=false, restore=null;
+testReelBtn.disabled=true;
+try{
+const config={codec:'avc1.420028',width:1080,height:1920,bitrate:12000000,framerate:30,avc:{format:'avc'}};
+const support=await VideoEncoder.isConfigSupported(config);
+if(!support.supported)throw Error('Codificador H.264 indisponível neste aparelho');
+const {Muxer,ArrayBufferTarget}=await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/+esm');
+const mux=new Muxer({target:new ArrayBufferTarget(),video:{codec:'avc',width:1080,height:1920},fastStart:'in-memory'});
+encoder=new VideoEncoder({output:(chunk,meta)=>{try{mux.addVideoChunk(chunk,meta)}catch(e){failure=e}},error:e=>{failure=e}});
+encoder.configure(config);
+const oldSize=ren.getSize(new R.Vector2()),oldRatio=ren.getPixelRatio(),oldAspect=cam.aspect,oldZoom=cam.zoom,oldStyle=cv.style.cssText,wasFlying=flying;
+restore=()=>{window.__offlineReel=false;window.__reelRecording=false;reelActive=false;reelDuration=48;ren.setPixelRatio(oldRatio);ren.setSize(oldSize.x,oldSize.y);cv.style.cssText=oldStyle;cam.aspect=oldAspect;cam.zoom=oldZoom;cam.updateProjectionMatrix();if(!wasFlying&&flying)toggle.click();clk.getDelta();};
+if(!flying)toggle.click();
+window.__offlineReel=true;window.__reelRecording=true;reelActive=true;reelDuration=40;
+ren.setPixelRatio(1);ren.setSize(1080,1920,false);cam.aspect=9/16;cam.zoom=1;cam.updateProjectionMatrix();
+const start=clk.elapsedTime;
+for(let i=0;i<1200;i++){
+if(failure)throw failure;
+window.__offlineReelTime=i/30;
+stepScene(start+i/30,1/30);
+const ts=Math.round(i*1000000/30),duration=Math.round((i+1)*1000000/30)-ts;
+const frame=new VideoFrame(ren.domElement,{timestamp:ts,duration});
+try{encoder.encode(frame,{keyFrame:i%60===0})}finally{frame.close()}
+if(encoder.encodeQueueSize>3)await encoder.flush();
+if(i%5===0){testReelBtn.textContent='Renderizando '+Math.floor(i/12)+'%';await new Promise(resolve=>setTimeout(resolve,0));}
+}
+await encoder.flush();if(failure)throw failure;mux.finalize();
+if(droneSaveUrl)URL.revokeObjectURL(droneSaveUrl);
+droneSaveUrl=URL.createObjectURL(new Blob([mux.target.buffer],{type:'video/mp4'}));saveVideo.href=droneSaveUrl;saveVideo.download='Show-da-Virada-FullHD-40s.mp4';saveVideo.style.display='block';saveVideo.click();say('Vídeo de 40s renderizado. Toque em Salvar vídeo se necessário.');
+}catch(e){say('Erro na renderização: '+e.message);}
+finally{if(encoder&&encoder.state!=='closed')encoder.close();if(restore)restore();testReelBtn.disabled=false;testReelBtn.textContent='🎬 Render Full HD 40s';}
+};
 document.getElementById('drHide').onclick=function(){controls.style.visibility='hidden';toggle.style.visibility='hidden';panel.style.visibility='hidden'};
 cv.addEventListener('dblclick',()=>{if(flying){controls.style.visibility='visible';toggle.style.visibility='visible';panel.style.visibility='visible'}});
 cv.addEventListener('pointerdown',e=>{if(!flying)return;e.stopImmediatePropagation();finger=e.pointerId;last=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)},true);
