@@ -589,9 +589,9 @@ drRec.onclick=function(){
 if(droneRecorder&&droneRecorder.state!=='inactive'){drRec.disabled=true;drRec.textContent='Salvando...';droneRecorder.stop();return;}
 if(!ren.domElement.captureStream||typeof MediaRecorder==='undefined'){say('Gravação não suportada neste navegador');return;}
 try{
-droneStream=ren.domElement.captureStream(reelActive?15:24);droneChunks=[];
+droneStream=ren.domElement.captureStream(reelActive?30:24);droneChunks=[];
 const mime=['video/mp4','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
-droneRecorder=new MediaRecorder(droneStream,mime?{mimeType:mime,videoBitsPerSecond:reelActive?3000000:2500000}:{videoBitsPerSecond:reelActive?3000000:2500000});
+droneRecorder=new MediaRecorder(droneStream,mime?{mimeType:mime,videoBitsPerSecond:reelActive?5000000:2500000}:{videoBitsPerSecond:reelActive?5000000:2500000});
 droneRecorder.ondataavailable=e=>{if(e.data.size)droneChunks.push(e.data)};
 droneRecorder.onstop=()=>{stopClock();const type=droneRecorder.mimeType||'video/webm';const blob=new Blob(droneChunks,{type});const recordedMs=performance.now()-recStart;droneStream.getTracks().forEach(t=>t.stop());drRec.disabled=false;drRec.textContent='🔴 REC';droneChunks=[];if(!blob.size){say('Vídeo vazio. Tente novamente.');return;}if(droneSaveUrl)URL.revokeObjectURL(droneSaveUrl);droneSaveUrl=URL.createObjectURL(blob);saveVideo.href=droneSaveUrl;saveVideo.download='Show-da-Virada-'+Date.now()+(type.includes('mp4')?'.mp4':'.webm');saveVideo.style.display='block';say('Vídeo pronto. Toque em Salvar vídeo se necessário.');const probe=document.createElement('video');probe.preload='metadata';probe.onloadedmetadata=()=>{if(Number.isFinite(probe.duration)&&probe.duration<recordedMs/1000-2)say('Atenção: arquivo com '+probe.duration.toFixed(1)+'s; gravação incompleta.');probe.removeAttribute('src');probe.load();};probe.src=droneSaveUrl;saveVideo.click();};
 droneRecorder.onerror=()=>{stopClock();droneStream.getTracks().forEach(t=>t.stop());drRec.disabled=false;drRec.textContent='🔴 REC';say('Erro na gravação');};
