@@ -385,7 +385,7 @@ if(s===8)tn(mf(c[0]-12),nxt,4*sp,"sine",.12);
 if(s%2===0)tn(mf(c[ARP[(s/2)%8]]+12),nxt,.7,"sine",.05);
 if(s===0||s===10)kick(nxt);
 nxt+=sp;stp++}}
-function music(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.resume)AC.resume();mg=AC.createGain();mg.gain.value=.55;mg.connect(AC.destination);nxt=AC.currentTime+.1;setInterval(sched,200)}catch(e){AC=null}}
+function music(){return; /* synthetic soundtrack disabled */ if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.resume)AC.resume();mg=AC.createGain();mg.gain.value=.55;mg.connect(AC.destination);nxt=AC.currentTime+.1;setInterval(sched,200)}catch(e){AC=null}}
 document.getElementById("mu").onclick=function(){if(!AC)return;mon=!mon;mg.gain.value=mon?.55:0;this.textContent=mon?"🔊":"🔇"};
 var me=null,keys={},jx=0,jz=0,sit=false,P=new R.Vector3();
 function hash(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
