@@ -56,7 +56,7 @@ if(!window.THREE){document.getElementById("msg").textContent="Não foi possível
 var R=THREE,scene=new R.Scene(),cam=new R.PerspectiveCamera(62,1,.1,650),ren=new R.WebGLRenderer({antialias:true});
 ren.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(ren.domElement);
 scene.background=new R.Color(0x120a2a);scene.fog=new R.Fog(0x1d0f4a,180,500);
-scene.add(new R.HemisphereLight(0xd9c8ff,0x171027,.26));
+scene.add(new R.HemisphereLight(0xd9c8ff,0x2a1a5e,.62));
 var pl1=new R.PointLight(0xb070ff,2.1,24);pl1.position.set(-12,10,-10);scene.add(pl1);
 var pl2=new R.PointLight(0x40e0f0,2.1,24);pl2.position.set(12,10,-10);scene.add(pl2);
 var stageKeys=[];[-10,0,10].forEach(function(x,i){var l=new R.SpotLight(i===1?0xfff2e0:0xe1d5ff,2.4,32,.48,.65,1);l.position.set(x,12,-10);l.target.position.set(x*.75,3,-21);scene.add(l,l.target);stageKeys.push(l);});
