@@ -605,5 +605,19 @@ photo.onclick=()=>{if(!me)return;ren.render(scene,cam);const out=document.create
 // Presence: sessões reais conectadas, sem contar NPCs.
 (function(){if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY)return;const client=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);const monitor=new URLSearchParams(location.search).get('painel')==='1';const chp=client.channel('show-presenca-v1');let countEl;if(monitor){const p=document.createElement('div');p.style.cssText='position:fixed;inset:0;background:#140b2d;z-index:20000;display:grid;place-content:center;text-align:center;color:white';p.innerHTML='<h2>Show da Virada • Painel</h2><div style="font-size:64px;color:#6ee7f0" id="realOnline">Conectando…</div><p>Pessoas online agora</p><p>13.645 convidados cadastrados</p><p id="presenceStatus"></p>';document.body.appendChild(p);countEl=document.getElementById('realOnline');}chp.on('presence',{event:'sync'},()=>{const n=Object.values(chp.presenceState()).flat().filter(x=>x.visitor===true).length;if(countEl)countEl.textContent=n;}).subscribe(async status=>{if(monitor){document.getElementById('presenceStatus').textContent=status==='SUBSCRIBED'?'Atualização em tempo real':status;}else if(status==='SUBSCRIBED'){await chp.track({visitor:true});}});})();
 
+
+(function(){
+if(new URLSearchParams(location.search).get('testeAudio')!=='1')return;
+var a=new Audio(),url=null,ctx=null,an=null,bins=null,energy=0;
+a.loop=true;
+var p=document.createElement('div');p.style.cssText='position:fixed;bottom:12px;left:12px;z-index:9999;background:#170c30;padding:10px;border-radius:10px;color:white;max-width:90vw';
+p.innerHTML='<label>Teste local MP3 <input type="file" accept="audio/*" style="max-width:180px"></label> <button>Play / pausa</button><div role="status"></div>';
+document.body.appendChild(p);var status=p.querySelector('div');
+async function play(){try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=512;bins=new Uint8Array(an.frequencyBinCount);ctx.createMediaElementSource(a).connect(an);an.connect(ctx.destination);}await ctx.resume();if(AC)await AC.suspend();await a.play();status.textContent='MP3 local em reprodução';}catch(e){status.textContent='Não foi possível tocar: '+e.message;}}
+p.querySelector('input').onchange=function(){var f=this.files[0];if(!f)return;a.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);a.src=url;play();};
+p.querySelector('button').onclick=function(){if(!url)return;if(a.paused)play();else a.pause();};
+var oldStep=stepScene;stepScene=function(t,dt){if(!a.paused&&an){an.getByteFrequencyData(bins);var sum=0;for(var i=1;i<12;i++)sum+=bins[i];energy=energy*.75+.25*sum/(11*255);var mt=a.currentTime;oldStep(mt,dt);beams.forEach(function(g){g.rotation.z*=.65+energy;});band.forEach(function(m,i){m.position.y+=energy*.22;});return;}oldStep(t,dt);};
+})();
+
 loop();
 </script></body></html>
