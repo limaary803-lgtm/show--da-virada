@@ -614,7 +614,10 @@ photo.onclick=()=>{if(!me)return;ren.render(scene,cam);const out=document.create
 
 
 (function(){
-var a=new Audio(encodeURI('./BTS_(방탄소년단)__Dynamite__Official_MV_MP3_48kbps_128k.mp3'));a.loop=true;a.preload='auto';a.volume=.8;
+var playlist=[{file:'BTS_(방탄소년단)__Dynamite__Official_MV_MP3_48kbps_128k.mp3',bpm:114},{file:'[CHOREOGRAPHY]_BTS_(방탄소년단)__Butter__Special_Performance_Video_MP3_256kbps.mp3',bpm:110}],track=0;
+var a=new Audio(encodeURI('./'+playlist[0].file));a.loop=false;
+a.addEventListener('ended',function(){track=(track+1)%playlist.length;a.src=encodeURI('./'+playlist[track].file);play();});
+a.addEventListener('error',function(){if(track!==0){track=0;a.src=encodeURI('./'+playlist[0].file);play();}});a.preload='auto';a.volume=.8;
 var ctx=null,an=null,bins=null;
 function play(){try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=512;bins=new Uint8Array(an.frequencyBinCount);ctx.createMediaElementSource(a).connect(an);an.connect(ctx.destination);}ctx.resume().catch(function(){});}catch(e){}a.play().catch(function(){ });}
 music=play;
@@ -623,7 +626,7 @@ function toggle(){if(a.paused)play();else a.pause();}
 document.addEventListener('pointerdown',function first(e){if(e.target.closest('#mu,#sound360'))return;document.removeEventListener('pointerdown',first);play();});
 var sync={active:false,beat:0,phase:0,energy:0,pulse:0,low:0,last:-1};
 var oldStep=stepScene;stepScene=function(t,dt){
-sync.active=!a.paused&&!a.ended; if(sync.active){var mt=a.currentTime;sync.beat=mt*114/60;sync.phase=sync.beat*Math.PI*2;var grid=Math.exp(-5*(sync.beat%1));if(an&&bins){an.getByteFrequencyData(bins);var low=0;for(var k=1;k<9;k++)low+=bins[k];low/=8*255;sync.energy=.82*sync.energy+.18*low;sync.pulse=Math.max(grid*.65,Math.max(0,low-sync.low)*3,sync.pulse*.84);sync.low=.88*sync.low+.12*low;}else sync.pulse=grid;oldStep(mt,dt);}else oldStep(t,dt);};
+sync.active=!a.paused&&!a.ended; if(sync.active){var mt=a.currentTime;sync.beat=mt*playlist[track].bpm/60;sync.phase=sync.beat*Math.PI*2;var grid=Math.exp(-5*(sync.beat%1));if(an&&bins){an.getByteFrequencyData(bins);var low=0;for(var k=1;k<9;k++)low+=bins[k];low/=8*255;sync.energy=.82*sync.energy+.18*low;sync.pulse=Math.max(grid*.65,Math.max(0,low-sync.low)*3,sync.pulse*.84);sync.low=.88*sync.low+.12*low;}else sync.pulse=grid;oldStep(mt,dt);}else oldStep(t,dt);};
 window.__musicSync=sync;
 })();
 
