@@ -601,20 +601,55 @@ droneRecorder.start(1000);recStart=performance.now();recClock.style.display='blo
 
 let reelActive=false,reelTimeout=null,reelRestore=null,reelDuration=48;
 const reelBtn=document.createElement('button');reelBtn.textContent='🎬 Reel 48s';reelBtn.style.cssText='position:fixed;right:12px;top:245px;z-index:12;padding:12px';document.body.appendChild(reelBtn);
-const reelPath=[[0,145,70,135,0,12,20],[8,80,42,105,0,5,35],[16,20,12,78,0,3,30],[24,-55,18,45,0,4,15],[32,45,22,28,0,8,-22],[40,0,16,30,0,10,-25],[48,0,78,145,0,8,25]];
-const reelCamera=function(){const elapsed=Math.min(48,(window.__offlineReel?window.__offlineReelTime:(performance.now()-recStart)/1000)*48/reelDuration);let j=0;while(j<reelPath.length-2&&elapsed>reelPath[j+1][0])j++;const a=reelPath[j],b=reelPath[j+1],u=(elapsed-a[0])/(b[0]-a[0]),k=u*u*(3-2*u);const v=n=>a[n]+(b[n]-a[n])*k;pos.set(v(1),v(2),v(3));cam.position.copy(pos);cam.lookAt(v(4),v(5),v(6));};
+// Creator multi-camera: alternate wide, medium and close shots, no repeated opening.
+const reelShots=[
+{n:'Drone geral',a:[145,70,135,0,9,18],b:[117,61,116,0,9,12]},
+{n:'Palco frontal',a:[-4,7,8,0,4,-21],b:[4,7,12,0,4,-21]},
+{n:'Pista direita',a:[62,10,61,13,4,24],b:[48,8,47,5,4,18]},
+{n:'Arquibancada fundo',a:[-55,23,177,0,5,72],b:[-24,21,163,0,5,62]},
+{n:'Palco lateral',a:[24,9,1,0,4,-22],b:[19,7,-2,0,4,-22]},
+{n:'Público central',a:[0,5.5,56,0,3.4,22],b:[0,5.8,43,0,3.5,15]},
+{n:'Drone esquerdo',a:[-132,49,95,0,5,39],b:[-110,42,78,0,5,32]},
+{n:'Camarote',a:[-72,12,-12,-87,5,-28],b:[-68,11,-17,-87,5,-28]},
+{n:'Palco diagonal',a:[-24,12,11,0,5,-22],b:[-18,10,5,0,5,-22]},
+{n:'Arquibancada lateral',a:[128,24,58,58,5,45],b:[111,22,42,44,5,33]},
+{n:'Pista esquerda',a:[-52,8,75,-14,3.4,44],b:[-42,6.5,62,-10,3.4,34]},
+{n:'Drone central',a:[0,94,159,0,8,20],b:[0,75,130,0,8,12]}
+];
+let lastReelOpening=-1,reelOrder=[],reelShotIndex=-1;
+try{const saved=localStorage.getItem('creatorReelOpeningV2');if(saved!==null)lastReelOpening=Number(saved)}catch(e){}
+function prepareReelCameras(){
+ const count=reelShots.length;
+ const opening=Number.isInteger(lastReelOpening)&&lastReelOpening>=0&&lastReelOpening<count?(lastReelOpening+1)%count:Math.floor(Math.random()*count);
+ lastReelOpening=opening;
+ try{localStorage.setItem('creatorReelOpeningV2',String(opening))}catch(e){}
+ reelOrder=Array.from({length:count},(_,i)=>(opening+i)%count);
+ reelShotIndex=-1;
+ say('Câmera inicial: '+reelShots[opening].n);
+}
+const reelCamera=function(){
+ const elapsed=Math.max(0,Math.min(reelDuration-.000001,window.__offlineReel?window.__offlineReelTime:(performance.now()-recStart)/1000));
+ if(!reelOrder.length)prepareReelCameras();
+ const shots=Math.min(reelOrder.length,Math.ceil(reelDuration/4));
+ const shotLength=reelDuration/shots, j=Math.min(shots-1,Math.floor(elapsed/shotLength));
+ const shot=reelShots[reelOrder[j]],u=(elapsed-j*shotLength)/shotLength,k=u*u*(3-2*u);
+ const v=n=>shot.a[n]+(shot.b[n]-shot.a[n])*k;
+ pos.set(v(0),v(1),v(2));cam.position.copy(pos);cam.lookAt(v(3),v(4),v(5));
+ reelShotIndex=j;
+};
 const manualFlight=flight;flight=function(t,dt){if(reelActive)reelCamera();else manualFlight(t,dt)};
 function finishReel(){if(!reelActive)return;reelActive=false;reelDuration=48;clearTimeout(reelTimeout);if(reelRestore)reelRestore();reelBtn.textContent='🎬 Reel 48s';}
 reelBtn.onclick=function(){if(reelActive){if(droneRecorder&&droneRecorder.state==='recording')drRec.click();finishReel();return;}if(droneRecorder&&droneRecorder.state!=='inactive'){say('Encerre a gravação atual');return;}
 const oldSize=ren.getSize(new R.Vector2()),oldRatio=ren.getPixelRatio(),oldAspect=cam.aspect,oldZoom=cam.zoom,oldStyle=cv.style.cssText,wasFlying=flying;
 if(!flying)toggle.click();reelRestore=()=>{window.__reelRecording=false;ren.setPixelRatio(oldRatio);ren.setSize(oldSize.x,oldSize.y);cv.style.cssText=oldStyle;cam.aspect=oldAspect;cam.zoom=oldZoom;cam.updateProjectionMatrix();if(!wasFlying&&flying)toggle.click();};
-ren.setPixelRatio(1);ren.setSize(1080,1920,false);window.__reelRecording=true;cv.style.cssText='display:block;width:auto;height:100vh;max-width:100vw;object-fit:contain;margin:auto';cam.aspect=9/16;cam.zoom=1;cam.updateProjectionMatrix();reelActive=true;recStart=performance.now();reelCamera();ren.render(scene,cam);drRec.click();if(!droneRecorder||droneRecorder.state!=='recording'){finishReel();return;}const done=droneRecorder.onstop;droneRecorder.onstop=e=>{const elapsed=(performance.now()-recStart)/1000,expected=reelDuration;done(e);finishReel();if(elapsed<expected-1)say('Gravação interrompida antes do tempo previsto. Mantenha a tela aberta e tente novamente.')};const err=droneRecorder.onerror;droneRecorder.onerror=e=>{finishReel();err(e)};reelBtn.textContent='⏹ Parar Reel';reelTimeout=setTimeout(()=>{if(droneRecorder.state==='recording')drRec.click()},reelDuration*1000);};
+ren.setPixelRatio(1);ren.setSize(1080,1920,false);window.__reelRecording=true;cv.style.cssText='display:block;width:auto;height:100vh;max-width:100vw;object-fit:contain;margin:auto';cam.aspect=9/16;cam.zoom=1;cam.updateProjectionMatrix();reelActive=true;prepareReelCameras();recStart=performance.now();reelCamera();ren.render(scene,cam);drRec.click();if(!droneRecorder||droneRecorder.state!=='recording'){finishReel();return;}const done=droneRecorder.onstop;droneRecorder.onstop=e=>{const elapsed=(performance.now()-recStart)/1000,expected=reelDuration;done(e);finishReel();if(elapsed<expected-1)say('Gravação interrompida antes do tempo previsto. Mantenha a tela aberta e tente novamente.')};const err=droneRecorder.onerror;droneRecorder.onerror=e=>{finishReel();err(e)};reelBtn.textContent='⏹ Parar Reel';reelTimeout=setTimeout(()=>{if(droneRecorder.state==='recording')drRec.click()},reelDuration*1000);};
 const testReelBtn=document.createElement('button');testReelBtn.textContent='🎬 Full HD 40s otimizado';testReelBtn.style.cssText='position:fixed;right:12px;top:295px;z-index:12;padding:10px';document.body.appendChild(testReelBtn);testReelBtn.textContent='🎬 Render Full HD 40s';
-testReelBtn.onclick=async()=>{
+const render48Btn=document.createElement('button');render48Btn.textContent='🎬 Render liso 48s';render48Btn.style.cssText='position:fixed;right:12px;top:345px;z-index:12;padding:10px;background:#175bb5;color:white';document.body.appendChild(render48Btn);
+async function renderCreatorReel(duration,activeButton){
 if(reelActive||window.__offlineReel||(droneRecorder&&droneRecorder.state!=='inactive'))return;
 if(!window.VideoEncoder||!window.VideoFrame){say('Abra no Chrome atualizado para renderizar.');return;}
 let encoder, failure, cancelled=false, restore=null;
-testReelBtn.disabled=true;
+testReelBtn.disabled=true;render48Btn.disabled=true;reelBtn.disabled=true;
 try{
 const config={codec:'avc1.420028',width:1080,height:1920,bitrate:12000000,framerate:30,avc:{format:'avc'}};
 const support=await VideoEncoder.isConfigSupported(config);
@@ -626,10 +661,11 @@ encoder.configure(config);
 const oldSize=ren.getSize(new R.Vector2()),oldRatio=ren.getPixelRatio(),oldAspect=cam.aspect,oldZoom=cam.zoom,oldStyle=cv.style.cssText,wasFlying=flying;
 restore=()=>{window.__offlineReel=false;window.__reelRecording=false;reelActive=false;reelDuration=48;ren.setPixelRatio(oldRatio);ren.setSize(oldSize.x,oldSize.y);cv.style.cssText=oldStyle;cam.aspect=oldAspect;cam.zoom=oldZoom;cam.updateProjectionMatrix();if(!wasFlying&&flying)toggle.click();clk.getDelta();};
 if(!flying)toggle.click();
-window.__offlineReel=true;window.__reelRecording=true;reelActive=true;reelDuration=40;
+window.__offlineReel=true;window.__reelRecording=true;reelActive=true;reelDuration=duration;prepareReelCameras();
 ren.setPixelRatio(1);ren.setSize(1080,1920,false);cam.aspect=9/16;cam.zoom=1;cam.updateProjectionMatrix();
 const start=clk.elapsedTime;
-for(let i=0;i<1200;i++){
+const totalFrames=duration*30;
+for(let i=0;i<totalFrames;i++){
 if(failure)throw failure;
 window.__offlineReelTime=i/30;
 stepScene(start+i/30,1/30);
@@ -637,14 +673,16 @@ const ts=Math.round(i*1000000/30),duration=Math.round((i+1)*1000000/30)-ts;
 const frame=new VideoFrame(ren.domElement,{timestamp:ts,duration});
 try{encoder.encode(frame,{keyFrame:i%60===0})}finally{frame.close()}
 if(encoder.encodeQueueSize>3)await encoder.flush();
-if(i%5===0){testReelBtn.textContent='Renderizando '+Math.floor(i/12)+'%';await new Promise(resolve=>setTimeout(resolve,0));}
+if(i%5===0){activeButton.textContent='Renderizando '+Math.floor(i*100/totalFrames)+'%';await new Promise(resolve=>setTimeout(resolve,0));}
 }
 await encoder.flush();if(failure)throw failure;mux.finalize();
 if(droneSaveUrl)URL.revokeObjectURL(droneSaveUrl);
-droneSaveUrl=URL.createObjectURL(new Blob([mux.target.buffer],{type:'video/mp4'}));saveVideo.href=droneSaveUrl;saveVideo.download='Show-da-Virada-FullHD-40s.mp4';saveVideo.style.display='block';saveVideo.click();say('Vídeo de 40s renderizado. Toque em Salvar vídeo se necessário.');
+droneSaveUrl=URL.createObjectURL(new Blob([mux.target.buffer],{type:'video/mp4'}));saveVideo.href=droneSaveUrl;saveVideo.download='Show-da-Virada-FullHD-'+duration+'s-'+Date.now()+'.mp4';saveVideo.style.display='block';saveVideo.click();say('Vídeo de '+duration+'s renderizado. Toque em Salvar vídeo se necessário.');
 }catch(e){say('Erro na renderização: '+e.message);}
-finally{if(encoder&&encoder.state!=='closed')encoder.close();if(restore)restore();testReelBtn.disabled=false;testReelBtn.textContent='🎬 Render Full HD 40s';}
-};
+finally{if(encoder&&encoder.state!=='closed')encoder.close();if(restore)restore();testReelBtn.disabled=false;render48Btn.disabled=false;reelBtn.disabled=false;testReelBtn.textContent='🎬 Render Full HD 40s';render48Btn.textContent='🎬 Render liso 48s';}
+}
+testReelBtn.onclick=()=>renderCreatorReel(40,testReelBtn);
+render48Btn.onclick=()=>renderCreatorReel(48,render48Btn);
 document.getElementById('drHide').onclick=function(){controls.style.visibility='hidden';toggle.style.visibility='hidden';panel.style.visibility='hidden'};
 cv.addEventListener('dblclick',()=>{if(flying){controls.style.visibility='visible';toggle.style.visibility='visible';panel.style.visibility='visible'}});
 cv.addEventListener('pointerdown',e=>{if(!flying)return;e.stopImmediatePropagation();finger=e.pointerId;last=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)},true);
