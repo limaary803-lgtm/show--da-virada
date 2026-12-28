@@ -17,12 +17,12 @@ export function installStops(scene,sample){for(let stop of STOPS){let p=sample(s
   g.updateMatrixWorld(true);let geo=flatten(g,null,()=>true,false);scene.add(new T.Mesh(geo,material));g.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})
  }}
 export function stopPoints(stop,sample){let p=sample(stop.d);const world=(x,z)=>new T.Vector3(p.x+Math.cos(p.angle)*x+Math.sin(p.angle)*z,(p.y||0)+.14,p.z-Math.sin(p.angle)*x+Math.cos(p.angle)*z);return {p,park:world(-14,0),pump:world(-17,2.7),shop:world(-26,0),beside:world(-13,1.2)}}
-export function standing(id){let g=new T.Group(),v=variants[id]||variants.titan;
+export function standing(id,opts={}){let g=new T.Group(),v=variants[id]||variants.titan;
  const c=hex=>parseInt(hex,16);
  function ball(x,y,z,rx,ry,rz,hex,parent=g){let a=new T.Mesh(new T.SphereGeometry(1,10,7),new T.MeshToonMaterial({color:c(hex)}));a.position.set(x,y,z);a.scale.set(rx,ry,rz);parent.add(a);return a}
  function leg(x,side){let p=new T.Group();p.position.set(x,.80,0);g.add(p);ball(0,-.29,0,.105,.33,.105,v[3],p);ball(0,-.67,-.06,.11,.08,.16,'333a42',p);return p}
  ball(0,1.08,0,.23,.31,.15,v[2]);for(let side of [-1,1]){ball(side*.26,1.06,0,.085,.25,.09,v[2]);ball(side*.27,.81,0,.07,.075,.07,v[1]);}
- const legs=[leg(-.12,-1),leg(.12,1)];let h=rider(id);let head=new T.Mesh(h.head,material);head.position.set(0,.02,.12);g.add(head);let outline=new T.Mesh(h.head,outlineMaterial);outline.position.copy(head.position);g.add(outline);if(h.visor){let visor=new T.Mesh(h.visor,visorMaterial);visor.position.copy(head.position);g.add(visor)}return {g,legs}
+ const legs=[leg(-.12,-1),leg(.12,1)];let h=rider(id,false,{...opts,passenger:false});let head=new T.Mesh(h.head,material);head.position.set(0,.02,.12);g.add(head);let outline=new T.Mesh(h.head,outlineMaterial);outline.position.copy(head.position);g.add(outline);if(h.visor){let visor=new T.Mesh(h.visor,visorMaterial);visor.position.copy(head.position);g.add(visor)}return {g,legs}
 }
 // The local face points along -Z. Aim it at an actual point on the road.
 export function spectatorFacing(p,road){return Math.atan2(p.x-road.x,p.z-road.z)}

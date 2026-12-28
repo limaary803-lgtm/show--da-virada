@@ -1,0 +1,87 @@
+// Entry flow for the open rehearsal and the later official one-time admission.
+import {SUPABASE_URL,SUPABASE_KEY} from './config.js';
+const $=id=>document.getElementById(id),KEY='role-virada-panel-v2-test',TOKEN='role-virada-panel-v2-token',DURATION=40*60*1000;
+function storageGet(key){try{return localStorage.getItem(key)}catch{return null}}
+function storageSet(key,v){try{localStorage.setItem(key,v)}catch{}}
+let client,serverMode='checking',admin=false,active=false,deadline=0,serverOffset=0,settings=null,officialToken=storageGet(TOKEN),hooks;
+function readTest(){try{return JSON.parse(storageGet(KEY)||'null')}catch{return null}}
+function writeTest(data){storageSet(KEY,JSON.stringify(data))}
+function token(){if(!officialToken){officialToken=crypto.randomUUID();storageSet(TOKEN,officialToken)}return officialToken}
+async function rpc(op,args={}){const {data,error}=await client.rpc('role_virada_panel_v2',{op,args});if(error)throw error;return data}
+function serverClock(now){let n=Date.parse(now);if(Number.isFinite(n))serverOffset=n-Date.now()}
+function options(){return {model:$('entry-bike').value,gender:$('entry-gender').value,helmet:$('entry-helmet').value,color:$('entry-color').value,passenger:$('entry-passenger').value,passenger_helmet:$('passenger-helmet').value}}
+function setOptions(o){if(!o)return;for(let [field,id] of [['model','entry-bike'],['gender','entry-gender'],['helmet','entry-helmet'],['color','entry-color'],['passenger','entry-passenger'],['passenger_helmet','passenger-helmet']])if(o[field])$(id).value=o[field];toggleOptions()}
+function toggleOptions(){$('passenger-options').hidden=$('entry-passenger').value==='none';$('entry-color').disabled=$('entry-helmet').value==='none'}
+function closed(text){
+ active=false;hooks?.onClose?.();$('arena').hidden=true;$('registration').hidden=false;$('join-form').hidden=true;$('entry-closed').hidden=false;$('entry-closed').querySelector('h2').textContent=text||'Seu tempo de passeio acabou.';
+}
+function displayForm(message){
+ $('arena').hidden=true;$('registration').hidden=false;$('join-form').hidden=false;$('entry-closed').hidden=true;
+ $('entry-handle-wrap').hidden=serverMode!=='official';$('entry-handle').required=serverMode==='official';$('join-status').textContent=message|| (serverMode==='official'?'40 minutos a partir da sua entrada. Uma vaga por arroba.':'Teste livre · 40 minutos a partir da entrada, sem arroba.');
+ $('join-button').disabled=serverMode==='checking';
+}
+function launch(o,end,asAdmin=false){
+ settings=o;deadline=end||0;active=true;$('registration').hidden=true;$('arena').hidden=false;$('edit-look').hidden=serverMode==='official'&&!asAdmin;
+ $('guest-config-label').textContent=(o.gender==='female'?'Piloto mulher':'Piloto homem')+' · '+(o.passenger==='none'?'sem garupa':'com garupa');
+ $('session-timer').textContent=asAdmin?'Organizador':'40:00';hooks.onEnter(o,asAdmin);tick();
+ if(serverMode==='official')refreshRoster();
+}
+function tick(){
+ if(!deadline)return;
+ let seconds=Math.max(0,Math.ceil((deadline-(Date.now()+serverOffset))/1000));
+ $('session-timer').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+ if(seconds<=0&&active){closed('Seus 40 minutos terminaram.');$('admin-enter').hidden=!admin}
+}
+let rosterBusy=false;
+async function refreshRoster(){
+ if(!active||serverMode!=='official'||rosterBusy)return;rosterBusy=true;
+ try{let after=-1,rows=[];for(let page=0;page<10;page++){let r=await rpc('roster',{token:officialToken,after});if(!r.ok){if(!admin)closed('Seu acesso terminou.');return}rows.push(...r.rows);if(r.rows.length<1000)break;after=r.rows.at(-1).slot;}hooks.onRoster(rows)}catch(e){console.warn('Comboio',e)}finally{rosterBusy=false}
+}
+async function status(){
+ const data=await rpc('status',{token:officialToken});serverClock(data.now);serverMode=data.mode;admin=!!data.admin;
+ $('admin-enter').hidden=!admin;$('admin-activate').hidden=!(admin&&serverMode==='test');
+ if(admin)$('admin-status').textContent='Organizador autenticado.';
+ return data
+}
+export async function initPanel(callbacks,models,obs){
+ hooks=callbacks;for(let [id,name] of Object.entries(models))$('entry-bike').add(new Option(name,id));$('entry-bike').value='titan';
+ $('entry-passenger').onchange=toggleOptions;$('entry-helmet').onchange=toggleOptions;toggleOptions();$('join-button').disabled=true;
+ $('edit-look').onclick=()=>{if(serverMode==='official'&&!admin)return;active=false;hooks.onClose();displayForm('Ajuste seu visual. O seu contador não reinicia.');setOptions(settings)};
+ $('join-form').onsubmit=async e=>{
+  e.preventDefault();$('join-button').disabled=true;
+  try{
+   const o=options();
+   if(serverMode==='test'){
+    let saved=readTest();if(saved&&saved.end<=Date.now()+serverOffset){closed('Seus 40 minutos terminaram.');return}
+    let end=saved?.end||Date.now()+serverOffset+DURATION;writeTest({end,settings:o});launch(o,end)
+   }else if(serverMode==='official'){
+    const handle=$('entry-handle').value.trim().toLowerCase();if(!/^@[a-z0-9_.]{1,30}$/.test(handle))throw Error('Informe seu arroba com @.');
+    const result=await rpc('join',{...o,token:token(),handle});if(!result.ok)throw Error(result.error);serverClock(result.now);launch(result.entry,Date.parse(result.entry.entered_at)+DURATION)
+   }else throw Error('Aguarde a conexão.');
+  }catch(e){$('join-status').textContent=e.message||'Não foi possível entrar. Tente novamente.'}finally{$('join-button').disabled=false}
+ };
+ $('admin-send').onclick=async()=>{try{
+   if(!client)throw Error('Aguarde a conexão.');const email=$('admin-email').value.trim();if(!email)throw Error('Digite seu e-mail.');$('admin-send').disabled=true;
+   const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.href.split('#')[0]}});if(error)throw error;$('admin-status').textContent='Confira o e-mail e abra o link de acesso.'
+ }catch(e){$('admin-status').textContent=e.message||'Não foi possível enviar.'}finally{$('admin-send').disabled=false}};
+ $('admin-password-login').onclick=async()=>{try{if(!client)throw Error('Aguarde a conexão.');const {error}=await client.auth.signInWithPassword({email:$('admin-email').value.trim(),password:$('admin-password').value});$('admin-password').value='';if(error)throw error;await status();if(!admin)throw Error('Conta sem acesso administrativo.');$('admin-status').textContent='Organizador autenticado.'}catch(e){$('admin-status').textContent=e.message}};
+ $('admin-enter').onclick=async()=>{try{await status();if(!admin)throw Error('Acesso de administrador necessário.');launch(settings||options(),0,true)}catch(e){$('admin-status').textContent=e.message}};
+ $('admin-activate').onclick=async()=>{if(!confirm('Liberar o evento oficial para os participantes? Cada um terá 40 minutos desde a entrada.'))return;try{const r=await rpc('activate');if(!r.ok)throw Error(r.error);await status();$('admin-status').textContent='Evento oficial liberado.'}catch(e){$('admin-status').textContent=e.message}};
+ const boot=async()=>{
+  try{
+   const {createClient}=await import('@supabase/supabase-js');client=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,detectSessionInUrl:true}});
+   const s=await status();let saved=readTest();
+   if(obs&&admin){launch(options(),0,true);return}
+   if(obs&&!admin){document.body.classList.remove('obs');displayForm('A saída OBS é exclusiva do organizador.');return}
+   if(serverMode==='official'&&s.state==='active'){setOptions(s.entry);launch(s.entry,Date.parse(s.entry.entered_at)+DURATION)}
+   else if(serverMode==='official'&&s.state==='expired')closed('Seus 40 minutos terminaram.')
+   else if(serverMode==='test'&&saved?.end>Date.now()+serverOffset){setOptions(saved.settings);launch(saved.settings,saved.end)}
+   else if(serverMode==='test'&&saved)closed('Seus 40 minutos terminaram.')
+   else displayForm()
+  }catch(e){console.warn('Entrada',e);displayForm('Não foi possível verificar a entrada. Recarregue a página para tentar novamente.');$('join-button').disabled=true}
+ };
+ await boot();
+ setInterval(tick,250);
+ setInterval(async()=>{if(!client)return;try{const before=serverMode,s=await status();if(before==='test'&&serverMode==='official'&&active&&deadline){active=false;hooks.onClose();displayForm('O evento oficial começou. Escolha sua vaga.')}if(active&&serverMode==='official'&&deadline&&s.state!=='active')closed('Seu acesso terminou.');}catch(e){console.warn('Relógio',e)}},30000);
+ setInterval(refreshRoster,90000);
+}
