@@ -61,7 +61,7 @@ export function createCinema(renderer,scene,sun,hemisphere,originalMaterial,outl
  let mode='original',env=null,pipeline=null,particle=null,reflectors=[],reflectionLoading=false,reflectionEnabled=false,lastShadow=0,lastFrame=0;
  const originalSky=scene.background,originalFog=scene.fog,origSun=sun.color.clone(),origSunIntensity=sun.intensity,origSunPos=sun.position.clone(),origHemi=hemisphere.color.clone(),origHemiGround=hemisphere.groundColor.clone(),origHemiIntensity=hemisphere.intensity;
  const originals=new WeakMap(),hidden=new WeakMap(),worldMaterials=new Map();
- let road=null,bike=null,helmet=null,body=null;const projected=new T.Vector3(),point=new T.Vector3(),center=new T.Vector3(),bounds=new T.Vector2(),sunTarget=new T.Object3D();
+ let road=null,bike=null,helmet=null,body=null,liteRoad=null,liteSky=null;const projected=new T.Vector3(),point=new T.Vector3(),center=new T.Vector3(),bounds=new T.Vector2(),sunTarget=new T.Object3D();
  scene.add(sunTarget);
  const hdr=!!renderer.extensions.has('EXT_color_buffer_float');
  function init(){
@@ -70,6 +70,15 @@ export function createCinema(renderer,scene,sun,hemisphere,originalMaterial,outl
   bike=physicalBike();helmet=physicalBike(true);body=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9,metalness:0,envMapIntensity:.4});body.userData.cinematicShared=true;
   const maps=roadTextures();road=new T.MeshStandardMaterial({color:0x777575,map:maps.map,normalMap:maps.normal,normalScale:new T.Vector2(.28,.28),roughnessMap:maps.rough,roughness:.78,metalness:.03,side:T.DoubleSide,envMapIntensity:.45});road.userData.cinematicShared=true;
  }
+ function makeLite(){
+  if(liteRoad)return;
+  const maps=roadTextures();liteRoad=new T.MeshBasicMaterial({color:0xb7a49b,map:maps.map,side:T.DoubleSide});liteRoad.userData.cinematicShared=true;
+  // Screen-sized dawn gradient made locally, no PMREM, post-processing or floating point target.
+  liteSky=texture(4,128,(x,y)=>{const t=y/127,k=Math.pow(t,.72);return [Math.round(239-93*k),Math.round(158+9*k),Math.round(110+86*k),255]});liteSky.colorSpace=T.SRGBColorSpace;liteSky.wrapS=liteSky.wrapT=T.ClampToEdgeWrapping;liteSky.minFilter=T.LinearFilter;
+ }
+ function roadUV(o){if(o.geometry.attributes.uv)return;let a=o.geometry.attributes.position,uv=new Float32Array(a.count*2),n=new Float32Array(a.count*3);for(let j=0;j<a.count;j++){uv[j*2]=a.getX(j)*.42;uv[j*2+1]=a.getZ(j)*.42;n[j*3+1]=1}o.geometry.setAttribute('uv',new T.BufferAttribute(uv,2));o.geometry.setAttribute('normal',new T.BufferAttribute(n,3))}
+ function liteConvert(o){if(!o.isMesh||o.userData.cinemaRole!=='road'||o.material===liteRoad)return;roadUV(o);originals.set(o,{material:o.material,cast:o.castShadow,receive:o.receiveShadow});o.material=liteRoad}
+ function setStyle(value){if(originalMaterial.uniforms?.cinemaStyle)originalMaterial.uniforms.cinemaStyle.value=value;if(outline.uniforms?.cinemaStyle)outline.uniforms.cinemaStyle.value=value}
  function restore(o){let old=originals.get(o);if(old){o.material=old.material;o.castShadow=old.cast;o.receiveShadow=old.receive;originals.delete(o)}if(hidden.has(o)){o.visible=hidden.get(o);hidden.delete(o)}}
  function convert(o){
   if(!o.isMesh||!o.material||Array.isArray(o.material))return;
@@ -81,7 +90,7 @@ export function createCinema(renderer,scene,sun,hemisphere,originalMaterial,outl
   else if(old.isMeshToonMaterial||old.isMeshLambertMaterial){if(!worldMaterials.has(old)){const q=new T.MeshStandardMaterial({color:old.color,map:old.map||null,side:old.side,transparent:old.transparent,opacity:old.opacity,roughness:.88,metalness:.02,envMapIntensity:.4});q.userData.cinematicShared=true;worldMaterials.set(old,q)}m=worldMaterials.get(old)}
   if(m){originals.set(o,{material:old,cast:o.castShadow,receive:o.receiveShadow});o.material=m;if(role==='road')o.receiveShadow=true;}
  }
- function prepare(object){object.traverse(mode==='original'?restore:convert)}
+ function prepare(object){object.traverse(mode==='original'?restore:mode==='leve'?liteConvert:convert)}
  async function reflections(){
   if(reflectionLoading||reflectors.length)return;reflectionLoading=true;
   try{const {Reflector}=await import('three/addons/objects/Reflector.js');const surfaces=[];scene.traverse(o=>{if(o.userData.cinemaRole==='water')surfaces.push(o)});
@@ -89,17 +98,18 @@ export function createCinema(renderer,scene,sun,hemisphere,originalMaterial,outl
   }catch(e){console.warn('Reflexos opcionais',e)}finally{reflectionLoading=false}
  }
  function setMode(next){
-  if(!['original','cinema','ultra'].includes(next))next='original';
+  if(!['original','leve','cinema','ultra'].includes(next))next='original';
   if(mode===next)return mode;
-  if(next!=='original')try{init()}catch(e){console.warn('Modo gráfico indisponível',e);return mode}
-  mode=next;
+  if(next==='leve')makeLite();else if(next!=='original')try{init()}catch(e){console.warn('PBR indisponível; visual leve',e);next='leve';makeLite()}
+  scene.traverse(restore);setStyle(0);mode=next;
   if(next==='original'){prepare(scene);scene.background=originalSky;scene.environment=null;scene.fog=originalFog;sun.color.copy(origSun);sun.intensity=origSunIntensity;sun.position.copy(origSunPos);sun.target.position.set(0,0,0);hemisphere.color.copy(origHemi);hemisphere.groundColor.copy(origHemiGround);hemisphere.intensity=origHemiIntensity;sun.castShadow=false;renderer.shadowMap.enabled=false;if(particle)particle.visible=false;for(let p of reflectors)p.mirror.visible=false;return mode}
+  if(next==='leve'){setStyle(1);prepare(scene);scene.background=liteSky;scene.environment=null;scene.fog=new T.Fog(0xe6ad85,42,140);sun.color.setHex(0xffb77a);sun.intensity=2.1;sun.position.copy(sunDir).multiplyScalar(45);sun.target.position.set(0,0,0);hemisphere.color.setHex(0xffd5a9);hemisphere.groundColor.setHex(0x7b666d);hemisphere.intensity=1.08;sun.castShadow=false;renderer.shadowMap.enabled=false;if(particle)particle.visible=false;for(let p of reflectors)p.mirror.visible=false;reflectionEnabled=false;return mode}
   prepare(scene);scene.background=env.image;scene.environment=env.map.texture;scene.fog=new T.FogExp2(0xd2a88c,.011);sun.color.setHex(0xffcc9c);sun.intensity=2.5;hemisphere.color.setHex(0xffe1bc);hemisphere.groundColor.setHex(0x897c75);hemisphere.intensity=.8;
   sun.target=sunTarget;sun.castShadow=true;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;sun.shadow.mapSize.set(lowPower?512:1024,lowPower?512:1024);sun.shadow.camera.left=-15;sun.shadow.camera.right=15;sun.shadow.camera.top=15;sun.shadow.camera.bottom=-15;sun.shadow.camera.near=.5;sun.shadow.camera.far=75;sun.shadow.bias=-.0002;sun.shadow.normalBias=.035;sun.shadow.camera.updateProjectionMatrix();sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;
   particle.visible=true;reflectionEnabled=next==='ultra';if(reflectionEnabled)reflections();return mode
  }
  function update(now,p,camera,riders,moving=true){
-  if(mode==='original')return;center.set(p.x,p.y||0,p.z);point.copy(center).addScaledVector(sunDir,36);sun.position.copy(point);sunTarget.position.copy(center);sunTarget.updateMatrixWorld();
+  if(mode==='original'||mode==='leve')return;center.set(p.x,p.y||0,p.z);point.copy(center).addScaledVector(sunDir,36);sun.position.copy(point);sunTarget.position.copy(center);sunTarget.updateMatrixWorld();
   for(let r of riders.values())if(r.loaded){let near=r.g.position.distanceToSquared(center)<144;r.g.traverse(o=>{if(o.isMesh&&o.material!==outline)o.castShadow=near&&o.material.userData?.cinematicShared===true})}
   if(now-lastShadow>110){sun.shadow.needsUpdate=true;lastShadow=now}
   particle.position.copy(center);particle.material.uniforms.time.value=now*.001;particle.material.uniforms.strength.value=mode==='ultra'?.23:.12;
@@ -112,7 +122,7 @@ export function createCinema(renderer,scene,sun,hemisphere,originalMaterial,outl
   pipeline.uniforms.motion.value=moving?(mode==='ultra'?.013:.007):0;pipeline.uniforms.bloom.value=mode==='ultra'?.34:.19;lastFrame=now;
  }
  function render(camera){
-  if(mode==='original'||!pipeline){renderer.render(scene,camera);return}
+  if(mode==='original'||mode==='leve'||!pipeline){renderer.render(scene,camera);return}
   renderer.getDrawingBufferSize(bounds);const scale=mode==='ultra'?(lowPower?.78:1):.82,w=Math.max(1,Math.floor(bounds.x*scale)),h=Math.max(1,Math.floor(bounds.y*scale));
   if(pipeline.rt.width!==w||pipeline.rt.height!==h){pipeline.rt.setSize(w,h);pipeline.uniforms.texel.value.set(1/w,1/h)}
   try{renderer.setRenderTarget(pipeline.rt);renderer.render(scene,camera)}finally{renderer.setRenderTarget(null)}renderer.render(pipeline.scene,pipeline.camera);

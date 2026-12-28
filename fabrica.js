@@ -133,7 +133,7 @@ export function rider(id, low=false, opts={}){
  const result={body:geometry(body),head:geometry(head),visor:visorGeometry};const [y,z,lean]=[seatY,seatZ,leanAngle];for(let g of [result.body,result.head,visorGeometry].filter(Boolean)){if(g!==result.body)g.translate(0,0,passenger?.22:.11);g.translate(0,-.84,-.25);g.rotateX(-lean);g.translate(0,.84+y,.25+z)}for(let g of [...body,...head])g.dispose();cache.set(key,result);return result
 }
 export const material=new T.ShaderMaterial({
- side:T.DoubleSide,vertexColors:true,
+ side:T.DoubleSide,vertexColors:true,uniforms:{cinemaStyle:{value:0}},
  vertexShader:`
  varying vec3 p,n,c;
  void main(){vec4 w=vec4(position,1.);vec3 N=normal;
@@ -142,8 +142,14 @@ export const material=new T.ShaderMaterial({
  #endif
  w=modelMatrix*w;p=w.xyz;n=normalize(mat3(modelMatrix)*N);c=color;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`
- varying vec3 p,n,c;
- void main(){vec3 N=normalize(n);vec3 L=normalize(vec3(-.55,.82,-.40));float sun=max(dot(N,L),0.);float toon=sun>.72?1.0:(sun>.27?.70:.34);vec3 lit=c*(.27+.76*toon);float chroma=max(max(c.r,c.g),c.b)-min(min(c.r,c.g),c.b);float metal=(1.-smoothstep(.025,.12,chroma))*smoothstep(.06,.25,c.r);vec3 V=normalize(cameraPosition-p);float glint=pow(max(dot(reflect(-L,N),V),0.),18.)*metal*.18;lit+=vec3(glint);vec3 rgb=pow(max(lit,0.),vec3(.455));float edge=abs(dot(N,normalize(cameraPosition-p)));rgb*=mix(.24,1.,smoothstep(.052,.17,edge));float dist=length(cameraPosition-p);float fog=smoothstep(70.,135.,dist);gl_FragColor=vec4(mix(rgb,vec3(.63,.77,.90),min(.88,fog)),1.);}`
+ varying vec3 p,n,c;uniform float cinemaStyle;
+ void main(){vec3 N=normalize(n);vec3 L=normalize(vec3(-.55,.82,-.40));float sun=max(dot(N,L),0.);float toon=sun>.72?1.0:(sun>.27?.70:.34);vec3 lit=c*(.27+.76*toon);float chroma=max(max(c.r,c.g),c.b)-min(min(c.r,c.g),c.b);float metal=(1.-smoothstep(.025,.12,chroma))*smoothstep(.06,.25,c.r);vec3 V=normalize(cameraPosition-p);float glint=pow(max(dot(reflect(-L,N),V),0.),18.)*metal*.18;lit+=vec3(glint);
+ // Smooth warm sunset shading and high-gloss rim highlights, while retaining the NPR silhouette.
+ vec3 W=normalize(vec3(-.55,.34,-.76));float ndl=max(0.,dot(N,W));float fresnel=pow(1.-abs(dot(N,V)),2.5);
+ float clearcoat=pow(max(dot(reflect(-W,N),V),0.),30.);float broad=pow(max(dot(reflect(-W,N),V),0.),8.);
+ vec3 golden=c*(vec3(.35,.34,.40)+ndl*vec3(1.24,.89,.62))+vec3(1.0,.65,.31)*(clearcoat*(.18+metal*.55)+broad*.07+fresnel*ndl*.11);
+ lit=mix(lit,golden,cinemaStyle);
+ vec3 rgb=pow(max(lit,0.),vec3(.455));float edge=abs(dot(N,normalize(cameraPosition-p)));rgb*=mix(mix(.24,.48,cinemaStyle),1.,smoothstep(.052,.17,edge));float dist=length(cameraPosition-p);float fog=smoothstep(mix(70.,44.,cinemaStyle),mix(135.,135.,cinemaStyle),dist);gl_FragColor=vec4(mix(rgb,mix(vec3(.63,.77,.90),vec3(.91,.68,.52),cinemaStyle),min(.88,fog)),1.);}`
 });
 // Flatten the actual source GLB, retaining the individual meshes' material colors.
 export function flatten(root,paint=null,filter=()=>true,ground=true,model=null){
@@ -407,8 +413,8 @@ export function detailBike(root,id,opts={}){
 
 export const edgeMaterial=new T.LineBasicMaterial({color:0x252a30,transparent:true,opacity:.48});
 export const visorMaterial=new T.MeshPhongMaterial({color:0x9ecbdf,transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide,shininess:95,specular:0xffffff});
-export const outlineMaterial=new T.ShaderMaterial({side:T.BackSide,vertexShader:`
+export const outlineMaterial=new T.ShaderMaterial({side:T.BackSide,uniforms:{cinemaStyle:{value:0}},vertexShader:`
 varying vec3 p;
 void main(){vec4 w=modelMatrix*vec4(position+normal*.0085,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`
-varying vec3 p;
-void main(){float d=length(cameraPosition-p);float fog=smoothstep(70.,135.,d);gl_FragColor=vec4(mix(vec3(.095,.11,.13),vec3(.63,.77,.90),min(.88,fog)),1.);}`});
+varying vec3 p;uniform float cinemaStyle;
+void main(){float d=length(cameraPosition-p);float fog=smoothstep(70.,135.,d);gl_FragColor=vec4(mix(mix(vec3(.095,.11,.13),vec3(.12,.085,.07),cinemaStyle),mix(vec3(.63,.77,.90),vec3(.91,.68,.52),cinemaStyle),min(.88,fog)),1.);}`});
