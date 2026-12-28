@@ -2,13 +2,13 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export const variants = {
- titan:['dc352d','e6ab76','20b5ae','4286cf','eeeae1',true],bros:['1f62b6','e7aa77','f09a2e','448bce','ed9b29',true],
+ titan:['296dd4','eac49d','39b4cb','4e86d8','faf3e5',true],bros:['f5eee1','e7b888','ecae36','448bce','eda92c',true],
  ybr:['2370ba','c98e65','e64033','396fa9','285daa',true],crosser:['f0a32f','d99a65','2d80c9','3d7fca','f5a52e',true],
  cb300:['e8e8e2','d5a16e','d84246','386eac','f5f0e7',true],pop:['edebe7','eab780','28aea6','448ace','f4f0e5',true],
  lander:['2378c7','c99666','2867b1','3b81c4','1e5fa8',true],biz:['d93f37','d9a875','efad32','427bc0','f7bc34',true],
- cbr650:['cf2928','e6ab76','25272d','384962','d9e0e7',true], s1000:['e9edf0','cd9063','273347','343948','2766b3',true],
- cf400:['169caa','dfab78','414b52','3b5672','323c46',true],tenere:['1f397b','dea36e','d19a44','375f88','2453a0',true],
- africa:['e9ece7','d29a70','d43138','303e58','edece7',true],xre:['b6a16b','ba825b','535b45','455770','373a37',true],
+ cbr650:['2777d4','e5b98e','397e56','4777bb','252e38',true], s1000:['2d83d9','cd9063','cf6138','343948','2b3b50',true],
+ cf400:['169caa','dfab78','414b52','3b5672','323c46',true],tenere:['3489e6','eac29a','262d35','4f85d2','397ee0',true],
+ africa:['ed9d37','e8ba87','367b58','4269a7','4197dd',true],xre:['b6a16b','ba825b','535b45','455770','373a37',true],
  cb500x:['4b746a','e3b07d','596a78','354660','484b4c',true]
 };
 const defaultV=variants.titan, cache=new Map();
@@ -28,10 +28,10 @@ export function rider(id, low=false){
  function box(x,y,z,sx,sy,sz,c){let g=new T.BoxGeometry(sx,sy,sz);g.translate(x,y,z);a.push(colored(g,rgb(c)))}
  function limb(x,y,r,c){let aa=new T.Vector3(...x),bb=new T.Vector3(...y),v=bb.clone().sub(aa),g=new T.CylinderGeometry(r,r,v.length(),low?5:8);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()));g.translate(...aa.add(bb).multiplyScalar(.5).toArray());a.push(colored(g,rgb(c)))}
  ball(0,.84,.25,.175,.15,.16,pants);ball(0,1.10,.10,.225,.285,.15,shirt);ball(0,1.34,.035,.10,.09,.10,skin);
- box(0,1.11,-.050,.23,.069,.017,'f6f2e9');box(0,1.20,-.054,.23,.042,.013,'f6f2e9');
+ // Solid colored upper body with contrasting cuffs, matching the approved videos.
  for(let s of [-1,1]){
  let sh=[s*.205,1.24,.045],el=[s*.29,1.04,-.19],ha=[s*.31,.99,-.55];
- ball(...sh,.107,.112,.103,shirt);limb(sh,el,.081,shirt);ball(...el,.081,.079,.079,shirt);limb(el,ha,.072,shirt);ball(...ha,.071,.067,.066,skin);
+ ball(...sh,.107,.112,.103,shirt);limb(sh,el,.081,shirt);ball(...el,.081,.079,.079,shirt);limb(el,ha,.072,shirt);ball(...ha,.071,.067,.066,skin);limb([s*.31,.99,-.50],ha,.078,'303740');
  let hip=[s*.115,.85,.25],knee=[s*.22,.62,-.065],ank=[s*.20,.32,.19];
  limb(hip,knee,.094,pants);ball(...knee,.096,.091,.086,pants);limb(knee,ank,.071,pants);ball(s*.20,.29,.12,.093,.068,.15,'282e38');box(s*.20,.244,.115,.15,.03,.24,'f6f2e9')
  }
@@ -39,13 +39,13 @@ export function rider(id, low=false){
  // Curved, true 3D motorcycle helmets. No flat face-frame or TV-like box:
  // spherical shell opens around the actual face; wraparound visor follows the curvature.
  const headY=1.64,hz=.015,helmetColor=hair;
- const jet=['pop','biz','ybr'].includes(id);
- const cross=['bros','crosser','lander','xre'].includes(id);
- const tinted=['s1000','cbr650','cf400','africa','cb500x','tenere'].includes(id);
- const RX=.280,RY=.282,RZ=.313,span=1.30;
- const aperture=p=>{let q=Math.min(1,Math.abs(p)/span);return Math.pow(Math.max(0,1-q**4),.64)};
- const upper=p=>1.43-.30*aperture(p);
- const lower=p=>1.43+(jet?1.62:cross?.52:.36)*aperture(p);
+ const jet=['biz','ybr'].includes(id);
+ const cross=['bros','crosser','lander','xre','tenere'].includes(id);
+ const tinted=['s1000','cf400','cb500x'].includes(id);
+ const RX=.310,RY=.321,RZ=.327,span=1.37;
+ const aperture=p=>{let q=Math.min(1,Math.abs(p)/span);return Math.pow(Math.max(0,1-q**8),.52)};
+ const upper=p=>1.43-.32*aperture(p);
+ const lower=p=>1.43+(jet?1.62:cross?.55:.46)*aperture(p);
  function point(p,t,r=1){
   let si=Math.sin(t),co=Math.cos(p),front=Math.max(0,co),rear=Math.max(0,-co);
   // helmet crown tapers to a narrower neck; cheek guards are broad, chin bar projects in a separate shape.
@@ -62,26 +62,27 @@ export function rider(id, low=false){
  }
  // round head inside a single, continuous round shell
  if(!tinted){
-  ball(0,headY-.012,-.044,.218,.245,.234,skin);
+  ball(0,headY-.018,-.046,.254,.261,.255,skin);
   for(let side of [-1,1]){
-   ball(side*.078,headY+.035,-.261,.033,.042,.017,'282a31');
-   ball(side*.071,headY+.049,-.277,.009,.011,.006,'f9f5ed');
-   ball(side*.079,headY+.084,-.255,.038,.010,.010,'48362c');
+   ball(side*.096,headY+.026,-.284,.042,.052,.018,'262a30');
+   ball(side*.087,headY+.044,-.301,.013,.014,.006,'fff9e8');
+   ball(side*.096,headY+.091,-.278,.044,.013,.010,'48362c');
   }
-  ball(0,headY-.021,-.281,.027,.034,.024,skin);if(jet){ball(0,headY-.105,-.258,.039,.012,.012,'633b30');ball(0,headY-.174,-.05,.088,.10,.078,skin)}
+  ball(0,headY-.043,-.302,.022,.026,.020,skin);ball(0,headY-.094,-.281,.033,.009,.008,'51362c');if(jet){ball(0,headY-.105,-.258,.039,.012,.012,'633b30');ball(0,headY-.174,-.05,.088,.10,.078,skin)}
  }else{ball(0,headY,-.015,.235,.255,.235,skin)}
  surface(-Math.PI,Math.PI,()=>0,upper,1,helmetColor);
  surface(-Math.PI,Math.PI,lower,()=>Math.PI,1,helmetColor);
  // thin integrated dark cheek padding and brow lip follows the shell, not a separate box.
- surface(-span,span,p=>upper(p)-.040*aperture(p),p=>upper(p)+.078*aperture(p),1.009,'272b31',low?9:22,low?2:3);
- if(!jet)surface(-span,span,p=>lower(p)-.045*aperture(p),p=>lower(p)+.035*aperture(p),1.009,'252a2f',low?9:22,low?2:3);
+ surface(-span,span,p=>upper(p)-.065*aperture(p),p=>upper(p)+.095*aperture(p),1.009,'272b31',low?9:22,low?2:3);
+ if(!jet)surface(-span,span,p=>lower(p)-.075*aperture(p),p=>lower(p)+.070*aperture(p),1.009,'252a2f',low?9:22,low?2:3);
+ for(let side of [-1,1]){let a=side>0?1.18:-1.29,b=side>0?1.29:-1.18;surface(a,b,upper,lower,1.018,'25292e',low?3:7,low?3:8)}
  if(tinted){
   // One convex full-width smoked visor, with a thin curved reflected sky highlight.
   surface(-span,span,upper,lower,1.022,'273e53',low?9:28,low?4:10);
   surface(-.85,.65,p=>upper(p)+.10*aperture(p),p=>upper(p)+.17*aperture(p),1.030,'69839a',low?5:15,2)
  }else if(!cross){
   // Clear visor represented by a raised tinted edge, leaving the face visible.
-  surface(-span,span,p=>upper(p)-.17*aperture(p),p=>upper(p)+.018*aperture(p),1.024,'526878',low?9:22,low?2:4);if(!low)surface(-span,span,upper,p=>jet?upper(p)+.5*aperture(p):lower(p),1.032,'clear',28,10);
+  surface(-span,span,p=>upper(p)-.17*aperture(p),p=>upper(p)+.018*aperture(p),1.024,'526878',low?9:22,low?2:4);if(!low)surface(-1.18,1.18,upper,p=>jet?upper(p)+.5*aperture(p):lower(p),1.032,'clear',28,10);
  }else{
   // Pointed enduro peak. Curves into the helmet, sweeping forward above the eyes.
   let vertices=[],idx=[],n=low?7:16;
@@ -90,13 +91,22 @@ export function rider(id, low=false){
  }
  // Integrated side pivots and chin vent, small curved details.
  for(let side of [-1,1]){
-  ball(side*.269,headY+.028,-.023,.015,.034,.034,'2b3035');
+  ball(side*.304,headY+.015,-.027,.020,.041,.041,'20252b');ball(side*.319,headY+.015,-.027,.009,.023,.023,'e54c39');
   if(!jet)ball(side*.26,headY-.067,-.074,.013,.017,.039,helmetColor);
  }
  if(!jet){
   let z=cross?-.405:-.37;
   ball(0,headY-.145,z,.085,.022,.014,'292e33');
   for(let i of [-1,0,1])ball(i*.037,headY-.145,z-.011,.012,.013,.006,'171c22')
+ }
+ // Painted swept side graphics conform to the shell: dark, red and white stripes.
+ for(let side of [-1,1]){
+  let A=side>0?1.18:-2.63,B=side>0?2.63:-1.18;
+  function stripe(p){const t=(Math.abs(p)-1.18)/1.45;return .95+.38*t-.12*t*t}
+  function spread(p){let t=(Math.abs(p)-1.18)/1.45;return Math.max(0,Math.sin(Math.PI*t))**.62}
+  surface(A,B,p=>stripe(p)+.15*spread(p),p=>stripe(p)+.27*spread(p),1.012,'20262e',low?8:18,2);
+  surface(A,B,p=>stripe(p)+.04*spread(p),p=>stripe(p)+.17*spread(p),1.014,'f5f3e9',low?8:18,2);
+  surface(A,B,p=>stripe(p)-.05*spread(p),p=>stripe(p)+.07*spread(p),1.016,id==='tenere'?'e8eefb':'ef5237',low?8:18,2);
  }
  // Molded lower-shell rim and rear contour as on a real helmet.
  surface(-Math.PI,-span,()=>2.34,()=>2.48,1.009,'343b41',low?5:12,2);surface(span,Math.PI,()=>2.34,()=>2.48,1.009,'343b41',low?5:12,2);if(!jet)surface(-span,span,p=>Math.max(lower(p),2.32),()=>2.45,1.009,'343b41',low?8:18,2);
@@ -115,7 +125,7 @@ export const material=new T.ShaderMaterial({
  w=modelMatrix*w;p=w.xyz;n=normalize(mat3(modelMatrix)*N);c=color;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`
  varying vec3 p,n,c;
- void main(){vec3 N=normalize(n);vec3 L=normalize(vec3(-.55,.82,-.40));float sun=max(dot(N,L),0.);float toon=sun>.72?1.0:(sun>.27?.76:.50);vec3 lit=c*(.56+.48*toon);float chroma=max(max(c.r,c.g),c.b)-min(min(c.r,c.g),c.b);float metal=(1.-smoothstep(.025,.12,chroma))*smoothstep(.06,.25,c.r);vec3 V=normalize(cameraPosition-p);float glint=pow(max(dot(reflect(-L,N),V),0.),18.)*metal*.18;lit+=vec3(glint);vec3 rgb=pow(max(lit,0.),vec3(.455));float edge=abs(dot(N,normalize(cameraPosition-p)));rgb*=mix(.48,1.,smoothstep(.06,.23,edge));float dist=length(cameraPosition-p);float fog=smoothstep(70.,135.,dist);gl_FragColor=vec4(mix(rgb,vec3(.63,.77,.90),min(.88,fog)),1.);}`
+ void main(){vec3 N=normalize(n);vec3 L=normalize(vec3(-.55,.82,-.40));float sun=max(dot(N,L),0.);float toon=sun>.72?1.0:(sun>.27?.70:.34);vec3 lit=c*(.27+.76*toon);float chroma=max(max(c.r,c.g),c.b)-min(min(c.r,c.g),c.b);float metal=(1.-smoothstep(.025,.12,chroma))*smoothstep(.06,.25,c.r);vec3 V=normalize(cameraPosition-p);float glint=pow(max(dot(reflect(-L,N),V),0.),18.)*metal*.18;lit+=vec3(glint);vec3 rgb=pow(max(lit,0.),vec3(.455));float edge=abs(dot(N,normalize(cameraPosition-p)));rgb*=mix(.20,1.,smoothstep(.055,.18,edge));float dist=length(cameraPosition-p);float fog=smoothstep(70.,135.,dist);gl_FragColor=vec4(mix(rgb,vec3(.63,.77,.90),min(.88,fog)),1.);}`
 });
 // Flatten the actual source GLB, retaining the individual meshes' material colors.
 export function flatten(root,paint=null,filter=()=>true,ground=true){
@@ -227,6 +237,16 @@ function finishBike(base,id,front,high=true){
   for(let t=0;t<=steps;t++){let a=-1.02+1.95*t/steps;for(let j=0;j<=6;j++){let x=(j/6-.5)*.205,arch=(Math.cos((j/6-.5)*Math.PI))*.024;vertices.push(x,pivot.y+(r+.045+arch)*Math.cos(a),pivot.z+(r+.045+arch)*Math.sin(a))}if(t)for(let j=0;j<6;j++){let a=(t-1)*7+j,b=t*7+j;idx.push(a,b,a+1,a+1,b,b+1)}}
   let f=new T.BufferGeometry();f.setAttribute('position',new T.Float32BufferAttribute(vertices,3));f.setIndex(idx);f.computeVertexNormals();detail(f,paint)
  }
+ // Contrasting adventure fairing panels inspired by the supplied pictures.
+ if(['tenere','africa','cb500x','xre'].includes(id)){
+  const w=id==='africa'?.33:id==='cb500x'?.29:id==='xre'?.25:.26;
+  for(let side of [-1,1]){
+   polySide(side*w-.018,[[.09,.96],[.47,1.04],[.77,.85],[.59,.69],[.25,.77]],.038,'f2eee0');
+   polySide(side*(w+.035)-.012,[[.27,.93],[.53,.94],[.66,.84],[.45,.81]],.013,'267bd7');
+   if(high){tube([[side*.18,.64,-.23],[side*.34,.55,-.21],[side*.31,.30,.06],[side*.24,.26,.30],[side*.17,.54,.31]],.024,'a6aeb4')}
+  }
+  if(id==='tenere'){rect(0,1.02,-.95,.20,.24,.08,'313b42');for(let y of [.98,1.10])rect(0,y,-1.002,.15,.075,.023,'fff0b8')}
+ }
  // Close views: hardware placed around the real source geometry, not placeholder blocks.
  if(high){
   const frontP=front?.getWorldPosition(new T.Vector3())||new T.Vector3(0,.32,-.69);
@@ -261,14 +281,15 @@ export function detailBike(root,id){
   const wheels=['RearWheel','FrontWheel'].map(n=>root.getObjectByName(n)).filter(Boolean);const isUnder=(o,w)=>{for(let n=o;n;n=n.parent)if(n===w)return true;return false};
   const paint=variants[id]?.[0],body=finishBike(flatten(root,paint,o=>!wheels.some(w=>isUnder(o,w))&&!(angularLights.has(id)&&o.material?.name==='HeadLamp'),false),id,wheels[1]),parts=[];
   for(let w of wheels){const pivot=w.getWorldPosition(new T.Vector3());let g;if(spokeModels.has(id)){g=spokedWheel(root,w,pivot)}else{g=flatten(root,paint,o=>isUnder(o,w),false);g.translate(-pivot.x,-pivot.y,-pivot.z)}parts.push({g,pivot})}
-  data={body,parts};detailCache.set(id,data)
+  data={body,parts,edges:new T.EdgesGeometry(body,44)};detailCache.set(id,data)
  }
- let g=new T.Group();g.add(new T.Mesh(data.body,outlineMaterial),new T.Mesh(data.body,material));let wheels=data.parts.map(({g:geo,pivot})=>{const m=new T.Mesh(geo,material);m.position.copy(pivot);g.add(m);return m});return {g,wheels}
+ let g=new T.Group();g.add(new T.Mesh(data.body,outlineMaterial),new T.Mesh(data.body,material),new T.LineSegments(data.edges,edgeMaterial));let wheels=data.parts.map(({g:geo,pivot})=>{const m=new T.Mesh(geo,material);m.position.copy(pivot);g.add(m);return m});return {g,wheels}
 }
 
-export const visorMaterial=new T.MeshPhongMaterial({color:0x9ecbdf,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide,shininess:95,specular:0xffffff});
+export const edgeMaterial=new T.LineBasicMaterial({color:0x252a30,transparent:true,opacity:.58});
+export const visorMaterial=new T.MeshPhongMaterial({color:0x9ecbdf,transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide,shininess:95,specular:0xffffff});
 export const outlineMaterial=new T.ShaderMaterial({side:T.BackSide,vertexShader:`
 varying vec3 p;
-void main(){vec4 w=modelMatrix*vec4(position+normal*.0065,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`
+void main(){vec4 w=modelMatrix*vec4(position+normal*.010,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`
 varying vec3 p;
 void main(){float d=length(cameraPosition-p);float fog=smoothstep(70.,135.,d);gl_FragColor=vec4(mix(vec3(.095,.11,.13),vec3(.63,.77,.90),min(.88,fog)),1.);}`});
