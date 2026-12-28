@@ -13,11 +13,11 @@ const fields=["bike_color","top","top_color","bottom","shoes","helmet_design","p
 function appearance(){return Object.fromEntries(fields.map(k=>[k,$("look-"+k).value]))}
 function options(){return {appearance:appearance(),model:$('entry-bike').value,gender:$('entry-gender').value,helmet:$('entry-helmet').value,color:$('entry-color').value,passenger:$('entry-passenger').value,passenger_helmet:$('passenger-helmet').value,bike_trim:($('strip-exhaust').checked?1:0)|($('strip-fairing').checked?2:0)|($('strip-headlamp').checked?4:0)}}
 function setOptions(o){if(!o)return;for(let [field,id] of [['model','entry-bike'],['gender','entry-gender'],['helmet','entry-helmet'],['color','entry-color'],['passenger','entry-passenger'],['passenger_helmet','passenger-helmet']])if(o[field])$(id).value=o[field];$('strip-exhaust').checked=!!(o.bike_trim&1);$('strip-fairing').checked=!!(o.bike_trim&2);$('strip-headlamp').checked=!!(o.bike_trim&4);for(let k of fields)if(o.appearance?.[k])$('look-'+k).value=o.appearance[k];toggleOptions();hooks?.onPreview?.(options())}
-function toggleOptions(){$('passenger-options').hidden=$('entry-passenger').value==='none';$('entry-color').disabled=$('entry-helmet').value==='none'}
+function toggleOptions(){const imported=['moped','touring3d','sport3d','cross3d','scooter3d'].includes($('entry-bike').value);for(const id of ['strip-exhaust','strip-fairing','strip-headlamp']){const el=$(id);el.disabled=imported;if(imported)el.checked=false}$('passenger-options').hidden=$('entry-passenger').value==='none';$('entry-color').disabled=$('entry-helmet').value==='none'}
 function closed(text){
  active=false;hooks?.onClose?.();$('arena').hidden=true;$('registration').hidden=false;$('join-form').hidden=true;$('entry-closed').hidden=false;$('entry-closed').querySelector('h2').textContent=text||'Seu tempo de passeio acabou.';
 }
-function displayForm(message){
+function displayForm(message){for(const id of ['entry-bike','entry-helmet','passenger-helmet']){let el=$(id);for(const o of el.options)if(['moped','touring3d','sport3d','cross3d','scooter3d','integral3d'].includes(o.value)){o.disabled=serverMode==='official';if(o.disabled&&o.selected)el.selectedIndex=0}}
  $('arena').hidden=true;$('registration').hidden=false;$('join-form').hidden=false;$('entry-closed').hidden=true;
  $('entry-handle-wrap').hidden=serverMode!=='official';$('entry-handle').required=serverMode==='official';$('join-status').textContent=message|| (serverMode==='official'?'40 minutos a partir da sua entrada. Uma vaga por arroba.':'Teste livre · sem limite de entrada, sem arroba.');
  $('join-button').disabled=serverMode==='checking';hooks?.onPreview?.(options());
@@ -47,7 +47,7 @@ async function status(){
 }
 export async function initPanel(callbacks,models,obs){
  hooks=callbacks;for(let [id,name] of Object.entries(models))$('entry-bike').add(new Option(name,id));$('entry-bike').value='titan';
- $('entry-passenger').onchange=()=>{toggleOptions();$('look-passenger_bottom').value=$('entry-passenger').value==='female'?'legging':'jeans'};$('entry-helmet').onchange=toggleOptions;$('join-form').addEventListener('change',()=>hooks?.onPreview?.(options()));toggleOptions();$('join-button').disabled=true;
+ $('entry-passenger').onchange=()=>{toggleOptions();$('look-passenger_bottom').value=$('entry-passenger').value==='female'?'legging':'jeans'};$('entry-helmet').onchange=toggleOptions;$('entry-bike').onchange=toggleOptions;$('join-form').addEventListener('change',()=>hooks?.onPreview?.(options()));toggleOptions();$('join-button').disabled=true;
  $('edit-look').onclick=()=>{if(serverMode==='official'&&!admin)return;active=false;hooks.onClose();displayForm(serverMode==='test'?'Ajuste seu visual e volte quando quiser.':'Ajuste seu visual. O seu contador não reinicia.');setOptions(settings)};
  $('join-form').onsubmit=async e=>{
   e.preventDefault();hooks?.onGesture?.();$('join-button').disabled=true;
