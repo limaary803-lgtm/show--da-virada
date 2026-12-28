@@ -28,8 +28,8 @@ function rgb(h){return new T.Color('#'+h)}
 function colored(g,c){let a=g.index?g.toNonIndexed():g;let col=new Float32Array(a.attributes.position.count*3);for(let i=0;i<col.length;i+=3){col[i]=c.r;col[i+1]=c.g;col[i+2]=c.b}const b=new T.BufferGeometry();b.setAttribute('position',a.attributes.position.clone());b.setAttribute('normal',a.attributes.normal.clone());b.setAttribute('color',new T.BufferAttribute(col,3));return b}
 function geometry(parts){return mergeGeometries(parts,false)}
 export function rider(id, low=false, opts={}){
- const kind=opts.helmet||'auto',gender=opts.gender||'male',passenger=opts.passenger===true,color=opts.color||'',key=[id,low,kind,gender,passenger,color].join(':');if(cache.has(key))return cache.get(key);
- const [,skin,baseShirt,pants,hair,helmet]=variants[id]||defaultV;const shirt=passenger?(gender==='female'?'ad536b':'d17635'):baseShirt;
+ const kind=opts.helmet||'auto',gender=opts.gender||'male',passenger=opts.passenger===true,color=opts.color||'',look=opts.appearance||{},prefix=passenger?'passenger_':'',pick=k=>look[prefix+k],key=[id,low,kind,gender,passenger,color,JSON.stringify(look)].join(':');if(cache.has(key))return cache.get(key);
+ const [,skin,baseShirt,basePants,hair,helmet]=variants[id]||defaultV;const safe=(x,d)=>/^[0-9a-f]{6}$/.test(x||'')?x:d,shirt=safe(pick('top_color'),passenger?(gender==='female'?'ad536b':'d17635'):baseShirt),bottom=pick('bottom')||(passenger&&gender==='female'?'legging':'jeans'),pants=bottom==='legging'?'20242c':bottom==='short'?'303842':basePants,top=pick('top')||'jacket',shoe=pick('shoes')==='boots'?'17191d':'303743',design=pick('helmet_design')||['stripe','solid','bolt'][Object.keys(variants).indexOf(id)%3];
  const body=[],head=[];let a=body,visorGeometry=null;
  const fitted=seatedPose(id,passenger),seatY=fitted.hipY-.84,seatZ=fitted.hipZ-.25,leanAngle=fitted.lean;
  // Fit palms and boots to the actual grip and footrest after the riding-pose transform.
@@ -41,10 +41,11 @@ export function rider(id, low=false, opts={}){
  // Solid colored upper body with contrasting cuffs, matching the approved videos.
  for(let s of [-1,1]){
  let sh=[s*.205,1.20,.13],el=[s*.285,1.025,-.105],ha=local(passenger?[s*.18,seatedPose(id).hipY+.22,.27]:gripTarget(id,s));
- ball(...sh,.107,.112,.103,shirt);limb(sh,el,.081,shirt);ball(...el,.081,.079,.079,shirt);limb(el,ha,.072,shirt);ball(...ha,.071,.067,.066,skin);limb(el,el.map((v,i)=>v+(ha[i]-v)*.24),.078,shirt);
+ ball(...sh,.107,.112,.103,shirt);limb(sh,el,.081,shirt);ball(...el,.081,.079,.079,shirt);limb(el,ha,.072,top==='tee'?skin:shirt);ball(...ha,.071,.067,.066,skin);if(top!=='tee')limb(el,el.map((v,i)=>v+(ha[i]-v)*.24),.078,shirt);
  let hip=[s*.115,.85,.25],knee=[s*.22,.61,-.09],ank=local(passenger?[s*.22,.51,.46]:[s*.225,.43,.105]);
- limb(hip,knee,.094,pants);ball(...knee,.096,.091,.086,pants);limb(knee,ank,.071,pants);ball(ank[0],ank[1]-.035,ank[2]-.045,.092,.064,.13,'282e38');box(ank[0],ank[1]-.082,ank[2]-.045,.15,.027,.22,'f6f2e9')
+ if(bottom==='short'){let mid=hip.map((v,i)=>v+(knee[i]-v)*.58);limb(hip,mid,.094,pants);limb(mid,knee,.079,skin);ball(...knee,.083,.080,.077,skin);limb(knee,ank,.065,skin)}else{limb(hip,knee,bottom==='legging'?.080:.094,pants);ball(...knee,.086,.086,.08,pants);limb(knee,ank,.071,pants)}ball(ank[0],ank[1]-.035,ank[2]-.045,.092,.064,.13,shoe);box(ank[0],ank[1]-.082,ank[2]-.045,.15,.027,.22,pick('shoes')==='boots'?'22252b':'f6f2e9')
  }
+ if(top==='hoodie')ball(0,1.23,.275,.142,.137,.10,shirt);if(top==='jacket'){box(0,1.08,.016,.018,.28,.022,'33373b');ball(0,1.24,.12,.12,.045,.11,shirt)}
  a=head;
  // Curved, true 3D motorcycle helmets. No flat face-frame or TV-like box:
  // spherical shell opens around the actual face; wraparound visor follows the curvature.
@@ -117,9 +118,9 @@ export function rider(id, low=false, opts={}){
   for(let i of [-1,0,1])ball(i*.037,headY-.145,z-.011,.012,.013,.006,'171c22')
  }
  // Painted swept side graphics conform to the shell: dark, red and white stripes.
- for(let side of [-1,1]){
+ if(design!=='solid')for(let side of [-1,1]){
   let A=side>0?1.18:-2.63,B=side>0?2.63:-1.18;
-  function stripe(p){const t=(Math.abs(p)-1.18)/1.45;return .95+.38*t-.12*t*t}
+  function stripe(p){const t=(Math.abs(p)-1.18)/1.45;return design==='bolt'?.84+.54*t+.09*Math.sin(t*13):.95+.38*t-.12*t*t}
   function spread(p){let t=(Math.abs(p)-1.18)/1.45;return Math.max(0,Math.sin(Math.PI*t))**.62}
   surface(A,B,p=>stripe(p)+.15*spread(p),p=>stripe(p)+.27*spread(p),1.012,'20262e',low?8:18,2);
   surface(A,B,p=>stripe(p)+.04*spread(p),p=>stripe(p)+.17*spread(p),1.014,'f5f3e9',low?8:18,2);
@@ -128,7 +129,7 @@ export function rider(id, low=false, opts={}){
  // Molded lower-shell rim and rear contour as on a real helmet.
  surface(-Math.PI,-span,()=>2.34,()=>2.48,1.009,'343b41',low?5:12,2);surface(span,Math.PI,()=>2.34,()=>2.48,1.009,'343b41',low?5:12,2);if(!jet)surface(-span,span,p=>Math.max(lower(p),2.32),()=>2.45,1.009,'343b41',low?8:18,2);
  // A slim stripe follows the domed top rather than floating above it.
- if(['titan','pop','cb300','s1000','africa'].includes(id))surface(-.095,.095,()=>.08,p=>upper(p)-.09,1.003,id==='s1000'?'2a66b7':'cf3738',4,low?4:10);
+ if(design==='stripe')surface(-.095,.095,()=>.08,p=>upper(p)-.09,1.003,id==='s1000'?'2a66b7':'cf3738',4,low?4:10);
  }
  const result={body:geometry(body),head:geometry(head),visor:visorGeometry};const [y,z,lean]=[seatY,seatZ,leanAngle];for(let g of [result.body,result.head,visorGeometry].filter(Boolean)){if(g!==result.body)g.translate(0,0,passenger?.22:.11);g.translate(0,-.84,-.25);g.rotateX(-lean);g.translate(0,.84+y,.25+z)}for(let g of [...body,...head])g.dispose();cache.set(key,result);return result
 }
@@ -207,13 +208,13 @@ const profiles={
 };
 function touring(id){return ['tenere','africa','xre','cb500x'].includes(id)}
 export function bikeTrim(opts={}){return Number.isInteger(opts.bike_trim)?opts.bike_trim&7:0}
-function modelShell(root,id,trim=0){
- const [rr,fr,wb,h,tw,rw,kind]=profiles[id]||profiles.titan,paint=variants[id]?.[0]||'296dd4';
+function modelShell(root,id,trim=0,customPaint){
+ const [rr,fr,wb,h,tw,rw,kind]=profiles[id]||profiles.titan,paint=customPaint||variants[id]?.[0]||'296dd4';
  const bare=!!(trim&2),noLamp=!!(trim&4),parts=[],lift=root.position.y||0,white='edece2',dark='252d36',red='db3d32',metal='a5b1b9',isSport=sport.has(id),isTour=touring(id);
  function emit(g,c,graphics=false){g.translate(0,lift,0);let a=colored(g,rgb(c));if(graphics)surfaceFinish(a,'Paint',id,'Motorcycle');parts.push(a);g.dispose()}
  // Smooth lofts, tapered ends and controlled section width, not glued spheres.
  function loft(rings,c,n=24,facets=.85,graphics=false){
-  const smoothRings=[];for(let k=0;k<rings.length-1;k++){let a=rings[k],b=rings[k+1];smoothRings.push(a,a.map((q,j)=>(q+b[j])*.5))}smoothRings.push(rings.at(-1));rings=smoothRings;let v=[],ind=[];for(let [z,w,y,r] of rings)for(let i=0;i<n;i++){let th=i*Math.PI*2/n,C=Math.cos(th),S=Math.sin(th);v.push(w*Math.sign(C)*Math.abs(C)**facets,y+r*Math.sign(S)*Math.abs(S)**facets,z)}
+  const smoothRings=[];for(let k=0;k<rings.length-1;k++){let a=rings[k],b=rings[k+1],before=rings[Math.max(0,k-1)],after=rings[Math.min(rings.length-1,k+2)];smoothRings.push(a);for(let t of [1/3,2/3])smoothRings.push(a.map((q,j)=>j===0?q+(b[j]-q)*t:Math.max(.012,.5*((2*q)+(-before[j]+b[j])*t+(2*before[j]-5*q+4*b[j]-after[j])*t*t+(-before[j]+3*q-3*b[j]+after[j])*t*t*t))))}smoothRings.push(rings.at(-1));rings=smoothRings;let v=[],ind=[];for(let [z,w,y,r] of rings)for(let i=0;i<n;i++){let th=i*Math.PI*2/n,C=Math.cos(th),S=Math.sin(th);v.push(w*Math.sign(C)*Math.abs(C)**facets,y+r*Math.sign(S)*Math.abs(S)**facets,z)}
   for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){let a=j*n+i,b=j*n+(i+1)%n;ind.push(a,b,b+n,a,b+n,a+n)}
   for(let i=1;i<n-1;i++)ind.push(0,i+1,i,(rings.length-1)*n,(rings.length-1)*n+i,(rings.length-1)*n+i+1);
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ind);g.computeVertexNormals();emit(g,c,graphics)
@@ -276,6 +277,7 @@ function modelShell(root,id,trim=0){
  let w=(kind==='step'||kind==='cub'?.070:.086)+(isSport?.022:0),r=fr+.033;
  for(let i=0;i<=steps;i++){let a=-1.08+2.10*i/steps;for(let j=0;j<=cols;j++){let t=j/cols*2-1,arch=.020*(1-t*t);verts.push(axle.x+w*t,axle.y-lift+(r+arch)*Math.cos(a),axle.z+(r+arch)*Math.sin(a))}if(i)for(let j=0;j<cols;j++){let a=(i-1)*(cols+1)+j,b=i*(cols+1)+j;faces.push(a,b,a+1,a+1,b,b+1)}}
  let f=new T.BufferGeometry();f.setAttribute('position',new T.Float32BufferAttribute(verts,3));f.setIndex(faces);f.computeVertexNormals();if(!bare)emit(f,id==='africa'?red:paint);else f.dispose();
+ round(0,h-.075,wb+.12,.085,.035,.026,'b3262d');round(0,h-.115,wb+.15,.075,.018,.014,'f0b2a4');if(!bare){loft([[wb+.04,.065,h-.13,.025],[wb+.16,.07,h-.18,.025],[wb+.20,.065,h-.23,.018]],dark,12,.9);round(0,h-.22,wb+.20,.065,.04,.012,white)}
  const g=geometry(parts);for(let p of parts)p.dispose();return g
 }
 // Rebuilt mechanical assembly: a proper frame around a seated engine, with family-specific
@@ -356,7 +358,7 @@ function mechanics(root,id,trim=0){
  let g=geometry(parts);for(let p of parts)p.dispose();return g
 }
 
-function bikeBase(root,id,wheelsIncluded,trim=0){
+function bikeBase(root,id,wheelsIncluded,trim=0,paint){
  const wheelNodes=['RearWheel','FrontWheel'].map(n=>root.getObjectByName(n)).filter(Boolean);
  const under=(o,w)=>{for(let n=o;n;n=n.parent)if(n===w)return true;return false};
  const hasNewNose=touring(id)||sport.has(id),steering=root.getObjectByName('Steering');
@@ -369,10 +371,11 @@ function bikeBase(root,id,wheelsIncluded,trim=0){
   if((trim&4)&&steering&&under(o,steering)&&m==='Black')return false;
   return true
  },false,id);
- const shell=modelShell(root,id,trim),engine=mechanics(root,id,trim),parts=[source,shell,engine];if(wheelsIncluded)for(let w of wheelNodes){const pivot=w.getWorldPosition(new T.Vector3());let g=wheelVisual(root,w,pivot,id);g.translate(pivot.x,pivot.y,pivot.z);parts.push(g)}const g=geometry(parts);for(let p of parts)p.dispose();return g
+ const shell=modelShell(root,id,trim,paint),engine=mechanics(root,id,trim),parts=[source,shell,engine];if(wheelsIncluded)for(let w of wheelNodes){const pivot=w.getWorldPosition(new T.Vector3());let g=wheelVisual(root,w,pivot,id);g.translate(pivot.x,pivot.y,pivot.z);parts.push(g)}const g=geometry(parts);for(let p of parts)p.dispose();return g
 }
 
-export function bikeLOD(root,id,opts={}){const g=bikeBase(root,id,true,bikeTrim(opts));const r=rider(id,true);const parts=[simplify(g,.058),simplify(r.body,.057),simplify(r.head,.043)];const output=geometry(parts);g.dispose();for(let q of parts)q.dispose();return output}
+export function paintOf(opts={}){const c=opts.appearance?.bike_color;return /^[0-9a-f]{6}$/.test(c||'')?c:undefined}
+export function bikeLOD(root,id,opts={}){const far=opts.far;const g=bikeBase(root,id,true,bikeTrim(opts),paintOf(opts));const r=rider(id,true,opts);const parts=[simplify(g,far?.092:.058),simplify(r.body,far?.083:.057),simplify(r.head,far?.065:.043)];if(opts.passenger&&opts.passenger!=='none'){const back=rider(id,true,{...opts,gender:opts.passenger,helmet:opts.passenger_helmet,passenger:true});parts.push(simplify(back.body,.085),simplify(back.head,.068))}const output=geometry(parts);g.dispose();for(let q of parts)q.dispose();return output}
 export function sourceMaterial(mesh,id){let old=mesh.material;let c=variants[id]?.[0];return new T.MeshLambertMaterial({color:c&&old?.name==='Paint'?rgb(c):old?.color||rgb('777777'),side:T.DoubleSide})}
 
 const detailCache=new Map();
@@ -401,10 +404,10 @@ function spokedWheel(root,w,pivot,id){
  const output=geometry(parts);for(let part of parts)part.dispose();return output
 }
 export function detailBike(root,id,opts={}){
- const trim=bikeTrim(opts),cacheKey=id+':'+trim;let data=detailCache.get(cacheKey);
+ const trim=bikeTrim(opts),cacheKey=id+':'+trim+':'+(paintOf(opts)||'original');let data=detailCache.get(cacheKey);
  if(!data){
   const wheels=['RearWheel','FrontWheel'].map(n=>root.getObjectByName(n)).filter(Boolean);const isUnder=(o,w)=>{for(let n=o;n;n=n.parent)if(n===w)return true;return false};
-  const paint=variants[id]?.[0],body=bikeBase(root,id,false,trim),parts=[];
+  const paint=variants[id]?.[0],body=bikeBase(root,id,false,trim,paintOf(opts)),parts=[];
   for(let w of wheels){const pivot=w.getWorldPosition(new T.Vector3());let g=wheelVisual(root,w,pivot,id);parts.push({g,pivot,radius:profiles[id]?.[w.name==='RearWheel'?0:1]||.30})}
   data={body,parts,edges:new T.EdgesGeometry(body,54)};detailCache.set(cacheKey,data)
  }

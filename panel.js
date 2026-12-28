@@ -3,14 +3,16 @@ import {SUPABASE_URL,SUPABASE_KEY} from './config.js';
 const $=id=>document.getElementById(id),KEY='role-virada-panel-v2-test',TOKEN='role-virada-panel-v2-token',DURATION=40*60*1000;
 function storageGet(key){try{return localStorage.getItem(key)}catch{return null}}
 function storageSet(key,v){try{localStorage.setItem(key,v)}catch{}}
-let client,serverMode='checking',admin=false,active=false,adminSession=false,deadline=0,serverOffset=0,settings=null,officialToken=storageGet(TOKEN),hooks;
+let client,serverMode='checking',admin=false,active=false,adminSession=false,deadline=0,serverOffset=0,settings=null,officialToken=storageGet(TOKEN),eventStart=null,hooks;
 function readTest(){try{return JSON.parse(storageGet(KEY)||'null')}catch{return null}}
 function writeTest(data){storageSet(KEY,JSON.stringify(data))}
 function token(){if(!officialToken){officialToken=crypto.randomUUID();storageSet(TOKEN,officialToken)}return officialToken}
 async function rpc(op,args={}){const {data,error}=await client.rpc('role_virada_panel_v2',{op,args});if(error)throw error;return data}
 function serverClock(now){let n=Date.parse(now);if(Number.isFinite(n))serverOffset=n-Date.now()}
-function options(){return {model:$('entry-bike').value,gender:$('entry-gender').value,helmet:$('entry-helmet').value,color:$('entry-color').value,passenger:$('entry-passenger').value,passenger_helmet:$('passenger-helmet').value,bike_trim:($('strip-exhaust').checked?1:0)|($('strip-fairing').checked?2:0)|($('strip-headlamp').checked?4:0)}}
-function setOptions(o){if(!o)return;for(let [field,id] of [['model','entry-bike'],['gender','entry-gender'],['helmet','entry-helmet'],['color','entry-color'],['passenger','entry-passenger'],['passenger_helmet','passenger-helmet']])if(o[field])$(id).value=o[field];$('strip-exhaust').checked=!!(o.bike_trim&1);$('strip-fairing').checked=!!(o.bike_trim&2);$('strip-headlamp').checked=!!(o.bike_trim&4);toggleOptions()}
+const fields=["bike_color","top","top_color","bottom","shoes","helmet_design","passenger_color","passenger_top","passenger_top_color","passenger_bottom","passenger_shoes","passenger_helmet_design"];
+function appearance(){return Object.fromEntries(fields.map(k=>[k,$("look-"+k).value]))}
+function options(){return {appearance:appearance(),model:$('entry-bike').value,gender:$('entry-gender').value,helmet:$('entry-helmet').value,color:$('entry-color').value,passenger:$('entry-passenger').value,passenger_helmet:$('passenger-helmet').value,bike_trim:($('strip-exhaust').checked?1:0)|($('strip-fairing').checked?2:0)|($('strip-headlamp').checked?4:0)}}
+function setOptions(o){if(!o)return;for(let [field,id] of [['model','entry-bike'],['gender','entry-gender'],['helmet','entry-helmet'],['color','entry-color'],['passenger','entry-passenger'],['passenger_helmet','passenger-helmet']])if(o[field])$(id).value=o[field];$('strip-exhaust').checked=!!(o.bike_trim&1);$('strip-fairing').checked=!!(o.bike_trim&2);$('strip-headlamp').checked=!!(o.bike_trim&4);for(let k of fields)if(o.appearance?.[k])$('look-'+k).value=o.appearance[k];toggleOptions();hooks?.onPreview?.(options())}
 function toggleOptions(){$('passenger-options').hidden=$('entry-passenger').value==='none';$('entry-color').disabled=$('entry-helmet').value==='none'}
 function closed(text){
  active=false;hooks?.onClose?.();$('arena').hidden=true;$('registration').hidden=false;$('join-form').hidden=true;$('entry-closed').hidden=false;$('entry-closed').querySelector('h2').textContent=text||'Seu tempo de passeio acabou.';
@@ -18,12 +20,12 @@ function closed(text){
 function displayForm(message){
  $('arena').hidden=true;$('registration').hidden=false;$('join-form').hidden=false;$('entry-closed').hidden=true;
  $('entry-handle-wrap').hidden=serverMode!=='official';$('entry-handle').required=serverMode==='official';$('join-status').textContent=message|| (serverMode==='official'?'40 minutos a partir da sua entrada. Uma vaga por arroba.':'Teste livre · sem limite de entrada, sem arroba.');
- $('join-button').disabled=serverMode==='checking';
+ $('join-button').disabled=serverMode==='checking';hooks?.onPreview?.(options());
 }
 function launch(o,end,asAdmin=false){
  settings=o;deadline=end||0;active=true;adminSession=asAdmin;$('registration').hidden=true;$('arena').hidden=false;$('edit-look').hidden=serverMode==='official'&&!asAdmin;
  $('guest-config-label').textContent=(o.gender==='female'?'Piloto mulher':'Piloto homem')+' · '+(o.passenger==='none'?'sem garupa':'com garupa')+(o.bike_trim?' · depenada':'');
- $('session-timer').textContent=asAdmin?'Organizador':deadline?'40:00':'Teste livre';hooks.onEnter(o,asAdmin);tick();
+ $('session-timer').textContent=asAdmin?'Organizador':deadline?'40:00':'Teste livre';hooks.onEnter({...o,event_started_at:eventStart},asAdmin);tick();
  if(serverMode==='official')refreshRoster();
 }
 function tick(){
@@ -38,17 +40,17 @@ async function refreshRoster(){
  try{let after=-1,rows=[];for(let page=0;page<11;page++){let r=await rpc('roster',{token:officialToken,after});if(!r.ok){if(!admin)closed('Seu acesso terminou.');return}rows.push(...r.rows);if(r.rows.length<1000)break;after=r.rows.at(-1).slot;}hooks.onRoster(rows)}catch(e){console.warn('Comboio',e)}finally{rosterBusy=false}
 }
 async function status(){
- const data=await rpc('status',{token:officialToken});serverClock(data.now);serverMode=data.mode;admin=!!data.admin;
+ const data=await rpc('status',{token:officialToken});serverClock(data.now);serverMode=data.mode;eventStart=data.activated_at;admin=!!data.admin;
  $('admin-enter').hidden=!admin;$('admin-activate').hidden=!(admin&&serverMode==='test');
  if(admin)$('admin-status').textContent='Organizador autenticado.';
  return data
 }
 export async function initPanel(callbacks,models,obs){
  hooks=callbacks;for(let [id,name] of Object.entries(models))$('entry-bike').add(new Option(name,id));$('entry-bike').value='titan';
- $('entry-passenger').onchange=toggleOptions;$('entry-helmet').onchange=toggleOptions;toggleOptions();$('join-button').disabled=true;
+ $('entry-passenger').onchange=()=>{toggleOptions();$('look-passenger_bottom').value=$('entry-passenger').value==='female'?'legging':'jeans'};$('entry-helmet').onchange=toggleOptions;$('join-form').addEventListener('change',()=>hooks?.onPreview?.(options()));toggleOptions();$('join-button').disabled=true;
  $('edit-look').onclick=()=>{if(serverMode==='official'&&!admin)return;active=false;hooks.onClose();displayForm(serverMode==='test'?'Ajuste seu visual e volte quando quiser.':'Ajuste seu visual. O seu contador não reinicia.');setOptions(settings)};
  $('join-form').onsubmit=async e=>{
-  e.preventDefault();$('join-button').disabled=true;
+  e.preventDefault();hooks?.onGesture?.();$('join-button').disabled=true;
   try{
    const o=options();
    if(serverMode==='test'){
@@ -74,7 +76,7 @@ export async function initPanel(callbacks,models,obs){
    if(obs&&!admin){document.body.classList.remove('obs');displayForm('A saída OBS é exclusiva do organizador.');return}
    if(serverMode==='official'&&s.state==='active'){setOptions(s.entry);launch(s.entry,Date.parse(s.entry.entered_at)+DURATION)}
    else if(serverMode==='official'&&s.state==='expired')closed('Seus 40 minutos terminaram.')
-   else if(serverMode==='test'&&saved?.settings){setOptions(saved.settings);writeTest({settings:saved.settings});launch(saved.settings,0)}
+   else if(serverMode==='test'&&saved?.settings){setOptions(saved.settings);displayForm('Personalize sua moto e entre no teste livre.')}
    else displayForm()
   }catch(e){console.warn('Entrada',e);displayForm('Não foi possível verificar a entrada. Recarregue a página para tentar novamente.');$('join-button').disabled=true}
  };

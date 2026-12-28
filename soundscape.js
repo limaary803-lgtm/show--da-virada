@@ -1,0 +1,7 @@
+export function createMotoAudio(){
+ let ctx,master,ambient,enabled=false,loading,clips={},action;
+ async function start(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;if(!ctx){ctx=new AC();master=ctx.createGain();master.gain.value=.75;master.connect(ctx.destination)}await ctx.resume();enabled=true;if(!loading)loading=Promise.all(['comboio','acelerar','giro'].map(async id=>{const r=await fetch('./assets/audio/'+id+'.mp3');if(!r.ok)throw Error('Áudio '+id);clips[id]=await ctx.decodeAudioData(await r.arrayBuffer())})).catch(e=>{loading=null;throw e});await loading;if(!enabled)return false;if(!ambient){ambient=ctx.createBufferSource();ambient.buffer=clips.comboio;ambient.loop=true;const level=ctx.createGain();level.gain.value=.40;ambient.connect(level).connect(master);ambient.start()}return true}
+ function pause(){enabled=false;ctx?.suspend().catch(()=>{})}
+ async function play(kind,id){if(!enabled)return;try{await start();if(!enabled)return;try{action?.stop()}catch{}action=ctx.createBufferSource();action.buffer=clips[kind==='rev'?'giro':'acelerar'];action.playbackRate.value=['pop','biz','ybr','titan'].includes(id)?1.13:['tenere','africa','s1000','cbr650'].includes(id)?.86:1;const gain=ctx.createGain();gain.gain.value=.8;action.connect(gain).connect(master);action.start()}catch(e){console.warn(e)}}
+ return {start,pause,play,get enabled(){return enabled}}
+}
