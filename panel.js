@@ -40,7 +40,7 @@ async function refreshRoster(){
  try{let after=-1,rows=[];for(let page=0;page<11;page++){let r=await rpc('roster',{token:officialToken,after});if(!r.ok){if(!admin)closed('Seu acesso terminou.');return}rows.push(...r.rows);if(r.rows.length<1000)break;after=r.rows.at(-1).slot;}hooks.onRoster(rows)}catch(e){console.warn('Comboio',e)}finally{rosterBusy=false}
 }
 async function status(){
- const data=await rpc('status',{token:officialToken});serverClock(data.now);serverMode=data.mode;eventStart=data.activated_at;admin=!!data.admin;
+ const data=await rpc('status',{token:officialToken});serverClock(data.now);serverMode=data.mode;$('status').textContent=serverMode==='test'?'● Teste aberto':'● Evento';eventStart=data.activated_at;admin=!!data.admin;
  $('admin-enter').hidden=!admin;$('admin-activate').hidden=!(admin&&serverMode==='test');
  if(admin)$('admin-status').textContent='Organizador autenticado.';
  return data

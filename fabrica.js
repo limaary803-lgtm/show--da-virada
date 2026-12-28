@@ -375,7 +375,7 @@ function bikeBase(root,id,wheelsIncluded,trim=0,paint){
 }
 
 export function paintOf(opts={}){const c=opts.appearance?.bike_color;return /^[0-9a-f]{6}$/.test(c||'')?c:undefined}
-export function bikeLOD(root,id,opts={}){const far=opts.far;const g=bikeBase(root,id,true,bikeTrim(opts),paintOf(opts));const r=rider(id,true,opts);const parts=[simplify(g,far?.092:.058),simplify(r.body,far?.083:.057),simplify(r.head,far?.065:.043)];if(opts.passenger&&opts.passenger!=='none'){const back=rider(id,true,{...opts,gender:opts.passenger,helmet:opts.passenger_helmet,passenger:true});parts.push(simplify(back.body,.085),simplify(back.head,.068))}const output=geometry(parts);g.dispose();for(let q of parts)q.dispose();return output}
+export function bikeLOD(root,id,opts={}){const far=opts.far;const g=bikeBase(root,id,true,bikeTrim(opts),paintOf(opts));const r=rider(id,true,opts);const parts=[simplify(g,far?.092:.058),simplify(r.body,far?.083:.057),simplify(r.head,far?.065:.043)];if(opts.passenger&&opts.passenger!=='none'){const back=rider(id,true,{...opts,gender:opts.passenger,helmet:opts.passenger_helmet,color:opts.appearance?.passenger_color,passenger:true});parts.push(simplify(back.body,.085),simplify(back.head,.068))}const output=geometry(parts);g.dispose();for(let q of parts)q.dispose();return output}
 export function sourceMaterial(mesh,id){let old=mesh.material;let c=variants[id]?.[0];return new T.MeshLambertMaterial({color:c&&old?.name==='Paint'?rgb(c):old?.color||rgb('777777'),side:T.DoubleSide})}
 
 const detailCache=new Map();
