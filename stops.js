@@ -24,11 +24,17 @@ export function standing(id){let g=new T.Group(),v=variants[id]||variants.titan;
  ball(0,1.08,0,.23,.31,.15,v[2]);for(let side of [-1,1]){ball(side*.26,1.06,0,.085,.25,.09,v[2]);ball(side*.27,.81,0,.07,.075,.07,v[1]);}
  const legs=[leg(-.12,-1),leg(.12,1)];let h=rider(id);let head=new T.Mesh(h.head,material);head.position.set(0,.02,.12);g.add(head);let outline=new T.Mesh(h.head,outlineMaterial);outline.position.copy(head.position);g.add(outline);if(h.visor){let visor=new T.Mesh(h.visor,visorMaterial);visor.position.copy(head.position);g.add(visor)}return {g,legs}
 }
-// Spectators with simple heads/shirts and clear cartoon silhouettes, built once per color.
+// The local face points along -Z. Aim it at an actual point on the road.
+export function spectatorFacing(p,road){return Math.atan2(p.x-road.x,p.z-road.z)}
+// Spectators with cartoon silhouettes and natural gestures, built once per color.
 export function spectatorGeometry(i){
  const g=new T.Group(),skin=[0xe8b58f,0xb7815b,0x9c6748,0xe9c7a1][i%4],shirt=[0x267bd7,0xd64836,0x5cb9c8,0xa1b95b,0xeaa43b][i%5],hair=[0x343638,0x6e4c37,0xaaa9a7,0x4b332e][i%4];
  function ell(x,y,z,rx,ry,rz,c){let o=new T.Mesh(new T.SphereGeometry(1,9,6),new T.MeshLambertMaterial({color:c}));o.scale.set(rx,ry,rz);o.position.set(x,y,z);g.add(o)}
+ function arm(a,b,c,r=.075){let v=new T.Vector3(...a),q=new T.Vector3(...b),d=q.clone().sub(v);let m=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),7),new T.MeshLambertMaterial({color:c}));m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());m.position.copy(v.add(q).multiplyScalar(.5));g.add(m)}
  ell(0,1.07,0,.23,.34,.15,shirt);ell(0,1.59,0,.29,.30,.265,skin);ell(0,1.70,.025,.295,.24,.27,hair);
- for(let s of [-1,1]){ell(s*.285,1.59,0,.037,.065,.048,skin);ell(s*.10,.48,0,.09,.36,.095,0x315a86);ell(s*.10,.11,-.05,.105,.08,.15,0xeeeae1);ell(s*.25,1.04,.02,.079,.24,.08,shirt);ell(s*.25,.82,.02,.071,.075,.066,skin);ell(s*.089,1.60,-.247,.026,.034,.013,0x252b30)}
+ for(let s of [-1,1]){ell(s*.285,1.59,0,.037,.065,.048,skin);ell(s*.10,.48,0,.09,.36,.095,0x315a86);ell(s*.10,.11,-.05,.105,.08,.15,0xeeeae1);if(i===2&&s===1){arm([.20,1.29,0],[.33,1.43,-.10],shirt);arm([.33,1.43,-.10],[.32,1.78,-.15],shirt,.066);ell(.32,1.82,-.15,.065,.09,.043,skin)}
+ else if(i===0||i===4){arm([s*.20,1.27,0],[s*.23,1.12,-.12],shirt);arm([s*.23,1.12,-.12],[s*.07,1.40,-.33],shirt,.065);ell(s*.07,1.40,-.33,.056,.067,.052,skin)}
+ else{ell(s*.25,1.04,.02,.079,.24,.08,shirt);ell(s*.25,.82,.02,.071,.075,.066,skin)}ell(s*.089,1.60,-.247,.026,.034,.013,0x252b30)}
+ if(i===0||i===4)box(g,.18,.10,.027,0x222b34,0,1.43,-.35);
  let geo=flatten(g,null,()=>true,false);g.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});return geo
 }
