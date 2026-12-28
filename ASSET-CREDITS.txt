@@ -1,0 +1,16 @@
+ROLÊ DA VIRADA V11
+Os 15 modelos de motos atuais são geometrias originais produzidas para este
+projeto, reconstruídas com o gerador source_assets/gerar_motos_v11.py.
+São interpretações estilizadas, não digitalizações nem modelos oficiais de
+fabricantes. Os nomes comerciais representam categorias de escolha no jogo.
+As geometrias dos veículos, avatares e acessórios anteriores são originais
+ou provenientes dos recursos CC0 já incluídos na V10.
+Modelos CC0 Tevy (https://tevy.dev/models/): dog-walker, hiker e modelos
+genéricos legados mantidos no projeto; não são usados no seletor V11.
+Kit Cidade Lowpoly Brasileiro por kayquer
+(https://github.com/kayquer/kit-cidade-lowpoly), commit
+4545073dfe82620e6ebaf4173121d79f39f48e3f, CC0 1.0; licença em
+assets/community/kit_v9.
+O mapa é fictício, com bairros nomeados por inspiração em São José/SC:
+não incorpora mapa georreferenciado do OpenStreetMap, mapas/objetos de
+GTA, ESC Bus Simulator ou outros jogos.
