@@ -61,7 +61,7 @@ export const material=new T.ShaderMaterial({
  w=modelMatrix*w;p=w.xyz;n=normalize(mat3(modelMatrix)*N);c=color;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`
  varying vec3 p,n,c;
- void main(){vec3 N=normalize(n);vec3 L=normalize(vec3(-.55,.82,-.40));float sun=max(dot(N,L),0.);float toon=sun>.72?1.0:(sun>.27?.76:.52);vec3 lit=c*(.62+.40*toon);vec3 rgb=pow(max(lit,0.),vec3(.455));float edge=abs(dot(N,normalize(cameraPosition-p)));rgb*=mix(.48,1.,smoothstep(.06,.23,edge));float dist=length(cameraPosition-p);float fog=1.-exp(-dist*dist*.000035);gl_FragColor=vec4(mix(rgb,vec3(.63,.77,.90),min(.88,fog)),1.);}`
+ void main(){vec3 N=normalize(n);vec3 L=normalize(vec3(-.55,.82,-.40));float sun=max(dot(N,L),0.);float toon=sun>.72?1.0:(sun>.27?.76:.50);vec3 lit=c*(.56+.48*toon);float chroma=max(max(c.r,c.g),c.b)-min(min(c.r,c.g),c.b);float metal=(1.-smoothstep(.025,.12,chroma))*smoothstep(.06,.25,c.r);vec3 V=normalize(cameraPosition-p);float glint=pow(max(dot(reflect(-L,N),V),0.),18.)*metal*.18;lit+=vec3(glint);vec3 rgb=pow(max(lit,0.),vec3(.455));float edge=abs(dot(N,normalize(cameraPosition-p)));rgb*=mix(.48,1.,smoothstep(.06,.23,edge));float dist=length(cameraPosition-p);float fog=smoothstep(70.,135.,dist);gl_FragColor=vec4(mix(rgb,vec3(.63,.77,.90),min(.88,fog)),1.);}`
 });
 // Flatten the actual source GLB, retaining the individual meshes' material colors.
 export function flatten(root,paint=null,filter=()=>true,ground=true){
@@ -92,29 +92,44 @@ function spokedWheel(root,w,pivot){
  for(let side of [-1,1]){const x=side*(half*.85);ring(r,.014,x,'c8d0d3');ring(r*.96,.007,x*1.08,'424950');for(let i=0;i<18;i++){let t=i*Math.PI*2/18,u=t+(i%2?.34:-.34);tube([x*.65,rad*.19*Math.cos(u),rad*.19*Math.sin(u)],[x,r*Math.cos(t),r*Math.sin(t)],.007,'b9c2c8')}}
  const output=geometry(parts);for(let part of parts)part.dispose();return output
 }
-function finishBike(base,id){
- if(!['titan','bros','ybr','crosser','lander','cb300'].includes(id))return base;
- const parts=[base];function detail(g,c){parts.push(colored(g,rgb(c)));g.dispose()}
- // thin engine cooling fins, separated by dark engine block, in addition to the original GLB.
- let engineY=['bros','crosser','lander'].includes(id)?.57:.49;
- for(let i=0;i<6;i++){const g=new T.BoxGeometry(.335,.013,.245);g.translate(0,engineY+i*.034,.03);detail(g,'a4a9ab')}
- // chromed bolt caps and high-contrast crankcase side detail
- for(let side of [-1,1]){const g=new T.CylinderGeometry(.069,.069,.024,12);g.rotateZ(Math.PI/2);g.translate(side*.173,engineY-.06,.09);detail(g,'bcc4c8');const b=new T.CylinderGeometry(.022,.022,.032,8);b.rotateZ(Math.PI/2);b.translate(side*.187,engineY-.06,.09);detail(b,'454b50')}
- const output=geometry(parts);for(let part of parts)part.dispose();return output
+function finishBike(base,id,front){
+ if(!Object.hasOwn(variants,id))return base;
+ const parts=[base],paint=variants[id][0];function detail(g,c){parts.push(colored(g,rgb(c)));g.dispose()}
+ function form(x,y,z,sx,sy,sz,c,shape=1){let g=new T.SphereGeometry(1,16,10);const p=g.attributes.position;for(let i=0;i<p.count;i++){let a=p.getX(i),b=p.getY(i),d=p.getZ(i);p.setXYZ(i,x+a*sx*(1-.14*d),y+b*sy,z+d*sz)}g.computeVertexNormals();detail(g,c)}
+ function tube(points,r,c){let curve=new T.CatmullRomCurve3(points.map(x=>new T.Vector3(...x)));detail(new T.TubeGeometry(curve,10,r,6,false),c)}
+ // Distinct streamlined tank or step-through panel profiles for the individual motorcycle family.
+ if(['titan','ybr','cb300','bros','crosser','lander'].includes(id)){
+ const tank={titan:[.84,-.16,.227,.157,.30],ybr:[.81,-.16,.183,.142,.30],cb300:[.88,-.15,.267,.17,.31],bros:[.86,-.19,.194,.148,.27],crosser:[.88,-.18,.176,.14,.26],lander:[.91,-.19,.205,.151,.28]}[id];
+ form(0,tank[0],tank[1],tank[2],tank[3],tank[4],paint);
+ let cap=new T.CylinderGeometry(.062,.062,.016,14);cap.translate(0,tank[0]+tank[3]-.004,tank[1]-.025);detail(cap,'414b50');
+ let engineY=['bros','crosser','lander'].includes(id)?.57:.49;for(let i=0;i<7;i++){const g=new T.BoxGeometry(.335,.010,.245);g.translate(0,engineY+i*.029,.03);detail(g,'a6acaf')}
+ for(let side of [-1,1]){const g=new T.CylinderGeometry(.069,.069,.024,12);g.rotateZ(Math.PI/2);g.translate(side*.173,engineY-.06,.09);detail(g,'bac1c5');let b=new T.CylinderGeometry(.022,.022,.032,8);b.rotateZ(Math.PI/2);b.translate(side*.187,engineY-.06,.09);detail(b,'454b50')}
+ // stainless header pipe wraps forward of the engine, connecting to the existing muffler body.
+ tube([[.13,engineY+.16,-.13],[.17,engineY-.01,-.23],[.17,.25,-.10],[.22,.24,.29],[.23,.29,.51]],.022,'bac0c3')
+ }else if(id==='pop'){form(0,.56,-.21,.145,.085,.23,paint)}
+ else if(id==='biz'){form(0,.64,-.30,.232,.16,.145,paint)}
+ // Round and continuous road-model mudguard, conforming to the actual wheel radius.
+ if(front&&['titan','ybr','pop','biz','cb300'].includes(id)){const pivot=front.getWorldPosition(new T.Vector3());let r=.32;if(id==='pop'||id==='biz')r=.29;let vertices=[],idx=[],steps=14;
+  for(let t=0;t<=steps;t++){let a=-1.02+1.95*t/steps;for(let j=0;j<=6;j++){let x=(j/6-.5)*.205,arch=(Math.cos((j/6-.5)*Math.PI))*.024;vertices.push(x,pivot.y+(r+.045+arch)*Math.cos(a),pivot.z+(r+.045+arch)*Math.sin(a))}if(t)for(let j=0;j<6;j++){let a=(t-1)*7+j,b=t*7+j;idx.push(a,b,a+1,a+1,b,b+1)}}
+  let f=new T.BufferGeometry();f.setAttribute('position',new T.Float32BufferAttribute(vertices,3));f.setIndex(idx);f.computeVertexNormals();detail(f,paint)
+ }
+ // Rear brake lamp with rounded housing and red lens.
+ form(0,.80,.81,.12,.045,.045,'23252b');form(0,.80,.845,.105,.029,.018,'e23d35');
+ const output=geometry(parts);for(let p of parts)p.dispose();return output
 }
 export function detailBike(root,id){
  let data=detailCache.get(id);
  if(!data){
   const wheels=['RearWheel','FrontWheel'].map(n=>root.getObjectByName(n)).filter(Boolean);const isUnder=(o,w)=>{for(let n=o;n;n=n.parent)if(n===w)return true;return false};
-  const paint=variants[id]?.[0],body=finishBike(flatten(root,paint,o=>!wheels.some(w=>isUnder(o,w)),false),id),parts=[];
+  const paint=variants[id]?.[0],body=finishBike(flatten(root,paint,o=>!wheels.some(w=>isUnder(o,w)),false),id,wheels[1]),parts=[];
   for(let w of wheels){const pivot=w.getWorldPosition(new T.Vector3());let g;if(Object.hasOwn(variants,id)){g=spokedWheel(root,w,pivot)}else{g=flatten(root,paint,o=>isUnder(o,w),false);g.translate(-pivot.x,-pivot.y,-pivot.z)}parts.push({g,pivot})}
   data={body,parts};detailCache.set(id,data)
  }
- let g=new T.Group();g.add(new T.Mesh(data.body,material));let wheels=data.parts.map(({g:geo,pivot})=>{const m=new T.Mesh(geo,material);m.position.copy(pivot);g.add(m);return m});return {g,wheels}
+ let g=new T.Group();g.add(new T.Mesh(data.body,outlineMaterial),new T.Mesh(data.body,material));let wheels=data.parts.map(({g:geo,pivot})=>{const m=new T.Mesh(geo,material);m.position.copy(pivot);g.add(m);return m});return {g,wheels}
 }
 
 export const outlineMaterial=new T.ShaderMaterial({side:T.BackSide,vertexShader:`
 varying vec3 p;
-void main(){vec4 w=modelMatrix*vec4(position+normal*.009,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`
+void main(){vec4 w=modelMatrix*vec4(position+normal*.0065,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`
 varying vec3 p;
-void main(){float d=length(cameraPosition-p);float fog=1.-exp(-d*d*.000035);gl_FragColor=vec4(mix(vec3(.095,.11,.13),vec3(.63,.77,.90),min(.88,fog)),1.);}`});
+void main(){float d=length(cameraPosition-p);float fog=smoothstep(70.,135.,d);gl_FragColor=vec4(mix(vec3(.095,.11,.13),vec3(.63,.77,.90),min(.88,fog)),1.);}`});
