@@ -10,11 +10,12 @@ function sign(g,scene,text,sub,w,h,x,y,z,bg='#175e45'){
  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 98px system-ui';ctx.fillText(text,512,111,975);ctx.font='bold 59px system-ui';ctx.fillText(sub,512,206,975);
  const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),depthTest:true}));s.scale.set(w,h,1);let v=new T.Vector3(x,y,z);g.updateMatrixWorld(true);s.position.copy(g.localToWorld(v));scene.add(s)
 }
-function add(scene,g){g.updateMatrixWorld(true);let geo=flatten(g,null,()=>true,false);const m=new T.Mesh(geo,material);scene.add(m);g.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}
+function add(scene,g){if(!g.children.length)return;g.updateMatrixWorld(true);let geo=flatten(g,null,()=>true,false);const m=new T.Mesh(geo,material);scene.add(m);g.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}
 function at(sample,d,dy=0){let p=sample(d),g=new T.Group();g.position.set(p.x,(p.y||0)+dy,p.z);g.rotation.y=p.angle;return g}
 function tower(g,x,z,H,W,D,c){box(g,W,H,D,c,x,H/2,z);for(let k=2;k<H-1;k+=2.2){box(g,W+.08,.14,D+.10,0xced4d5,x,k,z);for(let s of [-1,1])box(g,W*.73,.9,.06,0x5c849b,x,k+1,z+s*(D/2+.04))}box(g,W*.82,.75,D*.80,0x849daa,x,H+.37,z)}
 function palms(g,x,z){const trunk=piece(g,new T.CylinderGeometry(.15,.23,4,7),0x9c8062,x,2,z);for(let i=0;i<6;i++){let a=i*Math.PI/3;const t=piece(g,new T.ConeGeometry(.68,2.45,5),0x3c8755,x+Math.cos(a)*.7,4.1,z+Math.sin(a)*.7);t.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(Math.cos(a),-.30,Math.sin(a)).normalize())}}
-export function installLandmarks(scene,sample,L,MARKS,roadRibbon){
+export function installLandmarks(scene,sample,L,MARKS,roadRibbon,clear=()=>true){
+ function safe(g,x,z,r){g.updateMatrixWorld(true);let p=g.localToWorld(new T.Vector3(x,0,z));return clear(p.x,p.z,r)}
  let b=at(sample,L.bridgeCenter),steel=0x858d8c,light=0xc0c5c0,deck=0x555e60;
  // Hercílio Luz: two steel portals, lattice towers and suspended central span; artistic scale.
  box(b,15,.45,285,deck,0,-.40,0);
@@ -41,7 +42,7 @@ export function installLandmarks(scene,sample,L,MARKS,roadRibbon){
  roadRibbon(-120,L.bridgeStart-125,4.4,0xd8d2c3,.018,10,false);
  roadRibbon(-120,L.bridgeStart-125,2.8,0xc66b54,.022,12.8,false);
  roadRibbon(-120,L.bridgeStart-125,.20,0xe9e1d7,.035,14.1,false);
- for(let d=20;d<L.bridgeStart-120;d+=75){let g=at(sample,d);palms(g,10,0);palms(g,10,-14);for(let n=0;n<2;n++)tower(g,-(24+n*20),n?-11:0,12+((d*7+n*9)%17),9+n*3,10,0xd9d4cb);add(scene,g)}
+ for(let d=20;d<L.bridgeStart-120;d+=75){let g=at(sample,d);if(safe(g,10,0,8))palms(g,10,0);if(safe(g,10,-14,8))palms(g,10,-14);for(let n=0;n<2;n++){let x=-(24+n*20),z=n?-11:0;if(safe(g,x,z,17+n*2))tower(g,x,z,12+((d*7+n*9)%17),9+n*3,10,0xd9d4cb)}add(scene,g)}
  // Via Expressa / main northbound interchange: wide concrete overpass and guide signs.
  const via=MARKS.find(m=>m.kind==='via').distance;let v=at(sample,via+125);
  box(v,45,.65,8,0x919a99,0,5.6,0);for(let s of [-1,1]){box(v,1.4,5.2,1.4,0xb1b1ac,s*10,2.6,0);box(v,1.3,5.2,1.3,0xb1b1ac,s*18,2.6,0)}
@@ -59,6 +60,6 @@ export function installLandmarks(scene,sample,L,MARKS,roadRibbon){
  // Balneário Camboriú: skyline and seafront buildings, promenade and distant Ferris wheel.
  roadRibbon(L.bc,L.wheel-20,300,0x3e99bb,-.08,155,false);
  roadRibbon(L.bc,L.wheel-20,20,0xe8d9b4,.012,17,false);
- for(let d=L.bc;d<L.wheel-25;d+=36){let g=at(sample,d);palms(g,11,0);for(let k=0;k<3;k++)tower(g,-(18+k*15), k*8,20+((Math.floor(d/8)+k*19)%37),7+k*2,9, k%2?0xc2d5dc:0xe1e6e5);add(scene,g)}
+ for(let d=L.bc;d<L.wheel-25;d+=36){let g=at(sample,d);if(safe(g,11,0,8))palms(g,11,0);for(let k=0;k<3;k++){let x=-(18+k*15),z=k*8;if(safe(g,x,z,17+k))tower(g,x,z,20+((Math.floor(d/8)+k*19)%37),7+k*2,9,k%2?0xc2d5dc:0xe1e6e5)}add(scene,g)}
  let wheel=at(sample,L.wheel-50);let ring=piece(wheel,new T.TorusGeometry(16,.38,6,40),0xe7e8e5,32,17,0);ring.rotateY(Math.PI/2);for(let i=0;i<18;i++){let a=i*Math.PI*2/18;let y=17+16*Math.cos(a),z=16*Math.sin(a);beam(wheel,[32,17,0],[32,y,z],.12,0xe4e5e2);box(wheel,1.4,1.1,1.6,0xf1f0e5,32,y,z)}beam(wheel,[32,17,0],[32,0,-8],.60,0xc2c6c6);beam(wheel,[32,17,0],[32,0,8],.60,0xc2c6c6);add(scene,wheel)
 }

@@ -166,7 +166,89 @@ function surfaceFinish(g,name,id,parent){
   if(tone)for(let j=i;j<i+3;j++)c.setXYZ(j,tone.r,tone.g,tone.b);
  }
 }
-export function bikeLOD(root,id){const g=flatten(root,variants[id]?.[0],()=>true,false,id);const r=rider(id,true);const parts=[simplify(g,.13),simplify(r.body,.13),simplify(r.head,.12)];const output=geometry(parts);g.dispose();for(let q of parts)q.dispose();return output}
+// Redesigned bodywork. Each family gets a coherent continuous shell, with the
+// original frame, forks, suspension, engine and wheel axes retained underneath.
+const profiles={
+ pop:[.285,.29,.65,.755,.12,.088,'step'],titan:[.31,.32,.69,.80,.23,.12,'commuter'],
+ ybr:[.305,.315,.66,.765,.165,.105,'classic'],biz:[.265,.31,.64,.765,.19,.105,'cub'],
+ crosser:[.325,.35,.73,.865,.16,.105,'enduro'],bros:[.32,.35,.72,.835,.19,.115,'enduro'],
+ lander:[.34,.36,.76,.885,.20,.125,'enduro'],cb300:[.31,.32,.71,.81,.25,.15,'naked'],
+ cbr650:[.32,.32,.74,.81,.27,.18,'sport'],cf400:[.31,.32,.71,.80,.24,.16,'naked'],
+ tenere:[.34,.37,.80,.93,.22,.14,'rally'],africa:[.34,.37,.83,.90,.31,.16,'travel'],
+ s1000:[.32,.32,.77,.83,.28,.20,'super'],xre:[.33,.36,.76,.87,.21,.13,'rally'],
+ cb500x:[.32,.34,.75,.83,.255,.15,'travel']
+};
+function touring(id){return ['tenere','africa','xre','cb500x'].includes(id)}
+function modelShell(root,id){
+ const [rr,fr,wb,h,tw,rw,kind]=profiles[id]||profiles.titan,paint=variants[id]?.[0]||'296dd4';
+ const parts=[],lift=root.position.y||0,white='edece2',dark='252d36',red='db3d32',metal='a5b1b9',isSport=sport.has(id),isTour=touring(id);
+ function emit(g,c,graphics=false){g.translate(0,lift,0);let a=colored(g,rgb(c));if(graphics)surfaceFinish(a,'Paint',id,'Motorcycle');parts.push(a);g.dispose()}
+ // Smooth lofts, tapered ends and controlled section width, not glued spheres.
+ function loft(rings,c,n=18,facets=.85,graphics=false){
+  let v=[],ind=[];for(let [z,w,y,r] of rings)for(let i=0;i<n;i++){let th=i*Math.PI*2/n,C=Math.cos(th),S=Math.sin(th);v.push(w*Math.sign(C)*Math.abs(C)**facets,y+r*Math.sign(S)*Math.abs(S)**facets,z)}
+  for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){let a=j*n+i,b=j*n+(i+1)%n;ind.push(a,b,b+n,a,b+n,a+n)}
+  for(let i=1;i<n-1;i++)ind.push(0,i+1,i,(rings.length-1)*n,(rings.length-1)*n+i,(rings.length-1)*n+i+1);
+  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ind);g.computeVertexNormals();emit(g,c,graphics)
+ }
+ function round(x,y,z,rx,ry,rz,c){let g=new T.SphereGeometry(1,16,9);g.scale(rx,ry,rz);g.translate(x,y,z);emit(g,c)}
+ function strip(rings,c){let v=[],ix=[],n=12;for(let [z,y,w,bend] of rings)for(let j=0;j<=n;j++){let u=(j/n)*2-1;v.push(w*u,y-.025*u*u,z+bend*u*u)}for(let i=1;i<rings.length;i++)for(let j=0;j<n;j++){let a=(i-1)*(n+1)+j,b=i*(n+1)+j;ix.push(a,b,a+1,a+1,b,b+1)}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();emit(g,c)}
+ function lens(x,y,z,w,he,c){const g=new T.BoxGeometry(w,he,.024);g.translate(x,y,z);emit(g,c)}
+ // The rear tail and battery side covers connect to the saddle and rear subframe.
+ loft([[.18,.10,h-.11,.048],[.36,tw*.72,h-.09,.089],[.57,tw*.63,h-.085,.073],[wb+.12,.083,h-.072,.039]],paint,16,.83,true);
+ if(kind==='step'){
+  loft([[-.47,.075,.69,.055],[-.32,.09,.61,.075],[-.13,.07,.51,.065],[.10,.09,.51,.065],[.30,.13,h-.12,.105]],paint,16,.9,true);
+ }else if(kind==='cub'){
+  loft([[-.51,.13,.76,.13],[-.40,.245,.66,.215],[-.23,.19,.55,.145],[.02,.14,.48,.075],[.26,.17,.64,.13]],paint,20,.9,true);
+ }else if(isTour){
+  // Adventure/rally: separate sculpted tank and a full connected front fairing.
+  loft([[-.50,tw*.72,h+.06,.105],[-.36,tw,h+.045,.155],[-.15,tw*1.02,h+.015,.145],[.09,tw*.77,h-.055,.095],[.23,.095,h-.095,.045]],paint,20,.75,true);
+  let nose=-wb-.08,frontY=h+.18,wide=tw*.97;
+  loft([[nose,.115,frontY,.095],[nose+.075,wide*.88,frontY-.015,.14],[nose+.24,wide,frontY-.055,.19],[-.37,wide*.93,h-.025,.21],[-.13,tw*.75,h-.12,.13]],paint,20,.72,true);
+  // A windscreen starts at the fairing's upper lip, with a curved swept profile.
+  const high=id==='tenere'?.31:id==='africa'?.27:id==='xre'?.16:.24;
+  strip([[nose+.085,frontY+.075,wide*.52,.018],[nose+.13,frontY+.16,wide*.61,.035],[nose+.24,frontY+high,wide*.56,.045]],'8daebb');
+  // Integrated lights follow the nose, no floating screen or exposed lamp boxes.
+  if(id==='tenere'){for(let off of [-.040,.042])lens(0,frontY+off,nose-.011,.15,.060,'f8efd4')}
+  else {for(let s of [-1,1])lens(s*.064,frontY+.014,nose-.013,.10,.064,'f4ecd2')}
+  // Short front beak is attached to the lower fairing.
+  loft([[nose-.12,.065,h-.025,.025],[nose+.02,.11,h+.005,.04],[nose+.20,.125,h-.015,.045]],id==='africa'?red:paint,14,.82);
+ }else if(isSport){
+  // Broad low wind-cheating side fairing, sculpted fuel tank and tapered tail.
+  let nose=-wb-.15,wide=id==='s1000'?.31:.28;
+  loft([[nose,.14,h+.05,.09],[nose+.16,wide,h-.035,.17],[nose+.37,wide,.67,.245],[-.10,wide*.90,.62,.21],[.20,.14,h-.15,.10]],paint,24,.72,true);
+  loft([[-.46,.13,h+.055,.065],[-.31,tw,h+.09,.16],[-.11,tw*.97,h+.055,.16],[.15,.11,h-.045,.07]],paint,20,.79,true);
+  strip([[nose+.10,h+.13,.12,.018],[nose+.18,h+.24,.165,.022],[nose+.33,h+.32,.13,.04]],'465c73');
+  for(let s of [-1,1])lens(s*.071,h+.06,nose-.012,.11,.035,'f9f0d4');
+ }else{
+  // Commuter and enduro models retain recognizably different tank volume and proportions.
+  let w=tw*(kind==='naked'?1.08:1),tall=kind==='enduro'?.12:kind==='classic'?.13:.16;
+  loft([[-.50,w*.30,h+.045,.045],[-.39,w*.77,h+.075,tall*.85],[-.24,w,h+.075,tall],[-.06,w*.89,h+.015,tall*.89],[.18,w*.35,h-.070,.045]],paint,22,kind==='classic'?1:.80,true);
+  if(kind==='naked'||kind==='commuter')loft([[-.28,w*.58,h-.095,.075],[-.09,w*.67,h-.16,.095],[.20,w*.50,h-.16,.09],[.38,.075,h-.11,.05]],dark,16,.86);
+  if(kind==='enduro')loft([[-wb-.19,.065,h-.06,.025],[-wb-.04,.105,h-.023,.037],[-.42,.11,h-.01,.042]],paint,14,.88);
+ }
+ // True wheel-arch mudguard: computed around the original front wheel axle.
+ const axle=root.getObjectByName('FrontWheel')?.getWorldPosition(new T.Vector3())||new T.Vector3(0,fr,-wb);
+ let verts=[],faces=[],steps=24,cols=8;
+ let w=(kind==='step'||kind==='cub'?.070:.086)+(isSport?.022:0),r=fr+.033;
+ for(let i=0;i<=steps;i++){let a=-1.08+2.10*i/steps;for(let j=0;j<=cols;j++){let t=j/cols*2-1,arch=.020*(1-t*t);verts.push(axle.x+w*t,axle.y-lift+(r+arch)*Math.cos(a),axle.z+(r+arch)*Math.sin(a))}if(i)for(let j=0;j<cols;j++){let a=(i-1)*(cols+1)+j,b=i*(cols+1)+j;faces.push(a,b,a+1,a+1,b,b+1)}}
+ let f=new T.BufferGeometry();f.setAttribute('position',new T.Float32BufferAttribute(verts,3));f.setIndex(faces);f.computeVertexNormals();emit(f,id==='africa'?red:paint);
+ const g=geometry(parts);for(let p of parts)p.dispose();return g
+}
+function bikeBase(root,id,wheelsIncluded){
+ const wheelNodes=['RearWheel','FrontWheel'].map(n=>root.getObjectByName(n)).filter(Boolean);
+ const under=(o,w)=>{for(let n=o;n;n=n.parent)if(n===w)return true;return false};
+ const hasNewNose=touring(id)||sport.has(id);
+ const source=flatten(root,variants[id]?.[0],o=>{
+  if(!wheelsIncluded&&wheelNodes.some(w=>under(o,w)))return false;
+  const m=o.material?.name;if(m==='Paint')return false;
+  if(m==='Glass'&&o.parent?.name==='Motorcycle')return false;
+  if(hasNewNose&&m==='HeadLamp')return false;
+  return true
+ },false,id);
+ const shell=modelShell(root,id),g=geometry([source,shell]);source.dispose();shell.dispose();return g
+}
+
+export function bikeLOD(root,id){const g=bikeBase(root,id,true);const r=rider(id,true);const parts=[simplify(g,.13),simplify(r.body,.13),simplify(r.head,.12)];const output=geometry(parts);g.dispose();for(let q of parts)q.dispose();return output}
 export function sourceMaterial(mesh,id){let old=mesh.material;let c=variants[id]?.[0];return new T.MeshLambertMaterial({color:c&&old?.name==='Paint'?rgb(c):old?.color||rgb('777777'),side:T.DoubleSide})}
 
 const detailCache=new Map();
@@ -191,14 +273,14 @@ export function detailBike(root,id){
  let data=detailCache.get(id);
  if(!data){
   const wheels=['RearWheel','FrontWheel'].map(n=>root.getObjectByName(n)).filter(Boolean);const isUnder=(o,w)=>{for(let n=o;n;n=n.parent)if(n===w)return true;return false};
-  const paint=variants[id]?.[0],body=flatten(root,paint,o=>!wheels.some(w=>isUnder(o,w)),false,id),parts=[];
+  const paint=variants[id]?.[0],body=bikeBase(root,id,false),parts=[];
   for(let w of wheels){const pivot=w.getWorldPosition(new T.Vector3());let g;if(spokeModels.has(id)){g=spokedWheel(root,w,pivot)}else{g=flatten(root,paint,o=>isUnder(o,w),false);g.translate(-pivot.x,-pivot.y,-pivot.z)}parts.push({g,pivot})}
-  data={body,parts,edges:new T.EdgesGeometry(body,44)};detailCache.set(id,data)
+  data={body,parts,edges:new T.EdgesGeometry(body,54)};detailCache.set(id,data)
  }
  let g=new T.Group();g.add(new T.Mesh(data.body,outlineMaterial),new T.Mesh(data.body,material),new T.LineSegments(data.edges,edgeMaterial));let wheels=data.parts.map(({g:geo,pivot})=>{const m=new T.Mesh(geo,material);m.position.copy(pivot);g.add(m);return m});return {g,wheels}
 }
 
-export const edgeMaterial=new T.LineBasicMaterial({color:0x252a30,transparent:true,opacity:.38});
+export const edgeMaterial=new T.LineBasicMaterial({color:0x252a30,transparent:true,opacity:.33});
 export const visorMaterial=new T.MeshPhongMaterial({color:0x9ecbdf,transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide,shininess:95,specular:0xffffff});
 export const outlineMaterial=new T.ShaderMaterial({side:T.BackSide,vertexShader:`
 varying vec3 p;
