@@ -402,7 +402,7 @@ export function detailBike(root,id,opts={}){
   for(let w of wheels){const pivot=w.getWorldPosition(new T.Vector3());let g=wheelVisual(root,w,pivot,id);parts.push({g,pivot,radius:profiles[id]?.[w.name==='RearWheel'?0:1]||.30})}
   data={body,parts,edges:new T.EdgesGeometry(body,54)};detailCache.set(cacheKey,data)
  }
- let g=new T.Group();g.add(new T.Mesh(data.body,outlineMaterial),new T.Mesh(data.body,material),new T.LineSegments(data.edges,edgeMaterial));let wheels=data.parts.map(({g:geo,pivot,radius})=>{const m=new T.Mesh(geo,material);m.userData.radius=radius;m.position.copy(pivot);g.add(m);return m});return {g,wheels}
+ let g=new T.Group();const main=new T.Mesh(data.body,material);main.userData.cinemaRole='bike';g.add(new T.Mesh(data.body,outlineMaterial),main,new T.LineSegments(data.edges,edgeMaterial));let wheels=data.parts.map(({g:geo,pivot,radius})=>{const m=new T.Mesh(geo,material);m.userData.radius=radius;m.userData.cinemaRole='bike';m.position.copy(pivot);g.add(m);return m});return {g,wheels}
 }
 
 export const edgeMaterial=new T.LineBasicMaterial({color:0x252a30,transparent:true,opacity:.48});
