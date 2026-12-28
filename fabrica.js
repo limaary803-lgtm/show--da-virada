@@ -23,7 +23,7 @@ function geometry(parts){return mergeGeometries(parts,false)}
 export function rider(id, low=false){
  const key=id+':'+low;if(cache.has(key))return cache.get(key);
  const [,skin,shirt,pants,hair,helmet]=variants[id]||defaultV;
- const body=[],head=[];let a=body;
+ const body=[],head=[];let a=body,visorGeometry=null;
  function ball(x,y,z,rx,ry,rz,c,hemi=false){const g=new T.SphereGeometry(1,low?6:12,low?4:8,0,Math.PI*2,0,hemi?Math.PI/2:Math.PI);g.scale(rx,ry,rz);g.translate(x,y,z);a.push(colored(g,rgb(c)))}
  function box(x,y,z,sx,sy,sz,c){let g=new T.BoxGeometry(sx,sy,sz);g.translate(x,y,z);a.push(colored(g,rgb(c)))}
  function limb(x,y,r,c){let aa=new T.Vector3(...x),bb=new T.Vector3(...y),v=bb.clone().sub(aa),g=new T.CylinderGeometry(r,r,v.length(),low?5:8);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()));g.translate(...aa.add(bb).multiplyScalar(.5).toArray());a.push(colored(g,rgb(c)))}
@@ -42,14 +42,23 @@ export function rider(id, low=false){
  const jet=['pop','biz','ybr'].includes(id);
  const cross=['bros','crosser','lander','xre'].includes(id);
  const tinted=['s1000','cbr650','cf400','africa','cb500x','tenere'].includes(id);
- const RX=.277,RY=.303,RZ=.30,span=1.19;
- const aperture=p=>{let q=Math.min(1,Math.abs(p)/span);return Math.pow(Math.max(0,1-q*q),.72)};
- const upper=p=>1.42-.36*aperture(p);
- const lower=p=>1.42+(jet?1.61:cross?.65:.46)*aperture(p);
- function point(p,t,r=1){let si=Math.sin(t),co=Math.cos(p),chin=!jet?Math.max(0,Math.sin(t-.9))*Math.max(0,co)**5* (cross?.13:.055):0;return [RX*r*si*Math.sin(p),headY+RY*r*Math.cos(t),hz-RZ*r*si*co-chin]}
+ const RX=.280,RY=.282,RZ=.313,span=1.30;
+ const aperture=p=>{let q=Math.min(1,Math.abs(p)/span);return Math.pow(Math.max(0,1-q**4),.64)};
+ const upper=p=>1.43-.30*aperture(p);
+ const lower=p=>1.43+(jet?1.62:cross?.52:.36)*aperture(p);
+ function point(p,t,r=1){
+  let si=Math.sin(t),co=Math.cos(p),front=Math.max(0,co),rear=Math.max(0,-co);
+  // helmet crown tapers to a narrower neck; cheek guards are broad, chin bar projects in a separate shape.
+  let jaw=Math.exp(-(((t-2.10)/.46)**2)),crown=1-.10*Math.max(0,Math.cos(t))+.045*jaw;
+  let chin=!jet?jaw*front**3*(cross?.18:.125):0;
+  let rearShell=.035*rear*Math.exp(-(((t-1.28)/.62)**2));
+  let x=RX*r*si*Math.sign(Math.sin(p))*Math.abs(Math.sin(p))**.88*crown;
+  let y=headY+RY*r*Math.cos(t)+.035*rear*jaw;
+  return [x,y,hz-RZ*r*si*co-chin+rearShell]
+ }
  function surface(p0,p1,top,bottom,r,c,nu=low?12:28,nv=low?4:10){
   const verts=[],idx=[];for(let i=0;i<=nu;i++){let p=p0+(p1-p0)*i/nu;for(let j=0;j<=nv;j++){const t=top(p)+(bottom(p)-top(p))*j/nv;verts.push(...point(p,t,r))}if(i)for(let j=0;j<nv;j++){let a=(i-1)*(nv+1)+j,b=i*(nv+1)+j;idx.push(a,b,a+1,a+1,b,b+1)}}
-  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();head.push(colored(g,rgb(c)));g.dispose()
+  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();if(c==='clear'){visorGeometry=g;return}head.push(colored(g,rgb(c)));g.dispose()
  }
  // round head inside a single, continuous round shell
  if(!tinted){
@@ -72,7 +81,7 @@ export function rider(id, low=false){
   surface(-.85,.65,p=>upper(p)+.10*aperture(p),p=>upper(p)+.17*aperture(p),1.030,'69839a',low?5:15,2)
  }else if(!cross){
   // Clear visor represented by a raised tinted edge, leaving the face visible.
-  surface(-span,span,p=>upper(p)-.17*aperture(p),p=>upper(p)+.018*aperture(p),1.024,'526878',low?9:22,low?2:4);
+  surface(-span,span,p=>upper(p)-.17*aperture(p),p=>upper(p)+.018*aperture(p),1.024,'526878',low?9:22,low?2:4);if(!low)surface(-span,span,upper,p=>jet?upper(p)+.5*aperture(p):lower(p),1.032,'clear',28,10);
  }else{
   // Pointed enduro peak. Curves into the helmet, sweeping forward above the eyes.
   let vertices=[],idx=[],n=low?7:16;
@@ -85,13 +94,15 @@ export function rider(id, low=false){
   if(!jet)ball(side*.26,headY-.067,-.074,.013,.017,.039,helmetColor);
  }
  if(!jet){
-  let z=cross?-.355:-.314;
-  ball(0,headY-.15,z,.066,.024,.014,'292e33');
-  for(let i of [-1,0,1])ball(i*.028,headY-.15,z-.011,.008,.014,.006,'171c22')
+  let z=cross?-.405:-.37;
+  ball(0,headY-.145,z,.085,.022,.014,'292e33');
+  for(let i of [-1,0,1])ball(i*.037,headY-.145,z-.011,.012,.013,.006,'171c22')
  }
+ // Molded lower-shell rim and rear contour as on a real helmet.
+ surface(-Math.PI,-span,()=>2.34,()=>2.48,1.009,'343b41',low?5:12,2);surface(span,Math.PI,()=>2.34,()=>2.48,1.009,'343b41',low?5:12,2);if(!jet)surface(-span,span,p=>Math.max(lower(p),2.32),()=>2.45,1.009,'343b41',low?8:18,2);
  // A slim stripe follows the domed top rather than floating above it.
  if(['titan','pop','cb300','s1000','africa'].includes(id))surface(-.095,.095,()=>.08,p=>upper(p)-.09,1.003,id==='s1000'?'2a66b7':'cf3738',4,low?4:10);
- const result={body:geometry(body),head:geometry(head)};const [y,z,lean]=posture[id]||[0,0,0];for(let g of [result.body,result.head]){g.translate(0,-.84,-.25);g.rotateX(-lean);g.translate(0,.84+y,.25+z)}for(let g of [...body,...head])g.dispose();cache.set(key,result);return result
+ const result={body:geometry(body),head:geometry(head),visor:visorGeometry};const [y,z,lean]=posture[id]||[0,0,0];for(let g of [result.body,result.head,visorGeometry].filter(Boolean)){g.translate(0,-.84,-.25);g.rotateX(-lean);g.translate(0,.84+y,.25+z)}for(let g of [...body,...head])g.dispose();cache.set(key,result);return result
 }
 export const material=new T.ShaderMaterial({
  side:T.DoubleSide,vertexColors:true,
@@ -255,6 +266,7 @@ export function detailBike(root,id){
  let g=new T.Group();g.add(new T.Mesh(data.body,outlineMaterial),new T.Mesh(data.body,material));let wheels=data.parts.map(({g:geo,pivot})=>{const m=new T.Mesh(geo,material);m.position.copy(pivot);g.add(m);return m});return {g,wheels}
 }
 
+export const visorMaterial=new T.MeshPhongMaterial({color:0x9ecbdf,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide,shininess:95,specular:0xffffff});
 export const outlineMaterial=new T.ShaderMaterial({side:T.BackSide,vertexShader:`
 varying vec3 p;
 void main(){vec4 w=modelMatrix*vec4(position+normal*.0065,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`
