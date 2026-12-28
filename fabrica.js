@@ -29,9 +29,9 @@ export function rider(id, low=false, opts={}){
  let [seatY,seatZ,leanAngle]=posture[id]||[0,0,0];if(passenger){seatY+=.035;seatZ+=.44;leanAngle=.035}
  // Fit palms and boots to the actual grip and footrest after the riding-pose transform.
  const local=(v)=>{let q=new T.Vector3(...v);q.sub(new T.Vector3(0,.84+seatY,.25+seatZ));q.applyAxisAngle(new T.Vector3(1,0,0),leanAngle);q.add(new T.Vector3(0,.84,.25));return q.toArray()};
- function ball(x,y,z,rx,ry,rz,c,hemi=false){const g=new T.SphereGeometry(1,low?6:12,low?4:8,0,Math.PI*2,0,hemi?Math.PI/2:Math.PI);g.scale(rx,ry,rz);g.translate(x,y,z);a.push(colored(g,rgb(c)))}
+ function ball(x,y,z,rx,ry,rz,c,hemi=false){const g=new T.SphereGeometry(1,low?10:16,low?6:10,0,Math.PI*2,0,hemi?Math.PI/2:Math.PI);g.scale(rx,ry,rz);g.translate(x,y,z);a.push(colored(g,rgb(c)))}
  function box(x,y,z,sx,sy,sz,c){let g=new T.BoxGeometry(sx,sy,sz);g.translate(x,y,z);a.push(colored(g,rgb(c)))}
- function limb(x,y,r,c){let aa=new T.Vector3(...x),bb=new T.Vector3(...y),v=bb.clone().sub(aa),g=new T.CylinderGeometry(r,r,v.length(),low?5:8);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()));g.translate(...aa.add(bb).multiplyScalar(.5).toArray());a.push(colored(g,rgb(c)))}
+ function limb(x,y,r,c){let aa=new T.Vector3(...x),bb=new T.Vector3(...y),v=bb.clone().sub(aa),g=new T.CylinderGeometry(r,r,v.length(),low?7:10);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()));g.translate(...aa.add(bb).multiplyScalar(.5).toArray());a.push(colored(g,rgb(c)))}
  ball(0,.84,.25,.175,.15,.16,pants);ball(0,1.10,.10,gender==='female'?.205:.225,.285,.15,shirt);ball(0,1.34,.035,.10,.09,.10,skin);
  // Solid colored upper body with contrasting cuffs, matching the approved videos.
  for(let s of [-1,1]){
@@ -61,7 +61,7 @@ export function rider(id, low=false, opts={}){
   let y=headY+RY*r*Math.cos(t)+.035*rear*jaw;
   return [x,y,hz-RZ*r*si*co-chin+rearShell]
  }
- function surface(p0,p1,top,bottom,r,c,nu=low?12:28,nv=low?4:10){
+ function surface(p0,p1,top,bottom,r,c,nu=low?20:32,nv=low?7:12){
   const verts=[],idx=[];for(let i=0;i<=nu;i++){let p=p0+(p1-p0)*i/nu;for(let j=0;j<=nv;j++){const t=top(p)+(bottom(p)-top(p))*j/nv;verts.push(...point(p,t,r))}if(i)for(let j=0;j<nv;j++){let a=(i-1)*(nv+1)+j,b=i*(nv+1)+j;idx.push(a,b,a+1,a+1,b,b+1)}}
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();if(c==='clear'){visorGeometry=g;return}head.push(colored(g,rgb(c)));g.dispose()
  }
@@ -147,10 +147,18 @@ export function flatten(root,paint=null,filter=()=>true,ground=true,model=null){
  const g=geometry(parts);for(let p of parts)p.dispose();g.computeBoundingBox();if(ground)g.translate(0,-g.boundingBox.min.y,0);return g
 }
 // Distance LOD by vertex clustering, retaining the original silhouette/material colors.
-export function simplify(g,cell=.12){
- const p=g.attributes.position.array,n=g.attributes.normal.array,c=g.attributes.color.array;const pos=[],norm=[],colors=[];
- const q=x=>Math.round(x/cell)*cell;
- for(let i=0;i<p.length;i+=9){const a=[q(p[i]),q(p[i+1]),q(p[i+2])],b=[q(p[i+3]),q(p[i+4]),q(p[i+5])],d=[q(p[i+6]),q(p[i+7]),q(p[i+8])];const u=b.map((x,j)=>x-a[j]),v=d.map((x,j)=>x-a[j]);if(Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])<1e-6)continue;pos.push(...a,...b,...d);for(let j=0;j<9;j++){norm.push(n[i+j]);colors.push(c[i+j])}}
+export function simplify(g,cell=.065){
+ // Cluster micro-details to their real average instead of snapping to a voxel grid.
+ // Preserve material boundaries, original normals and silhouettes.
+ const p=g.attributes.position.array,n=g.attributes.normal.array,c=g.attributes.color.array;
+ const pos=[],norm=[],colors=[],clusters=new Map(),refs=[];
+ for(let i=0;i<p.length;i+=3){const key=[Math.round(p[i]/cell),Math.round(p[i+1]/cell),Math.round(p[i+2]/cell),Math.round(c[i]*31),Math.round(c[i+1]*31),Math.round(c[i+2]*31)].join(',');
+ let a=clusters.get(key);if(!a){a={x:0,y:0,z:0,k:0};clusters.set(key,a)}a.x+=p[i];a.y+=p[i+1];a.z+=p[i+2];a.k++;refs.push(a)}
+ for(const a of clusters.values()){a.x/=a.k;a.y/=a.k;a.z/=a.k}
+ for(let i=0;i<p.length;i+=9){const j=i/3,a=refs[j],b=refs[j+1],d=refs[j+2];if(a===b||b===d||a===d)continue;
+ const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z,vx=d.x-a.x,vy=d.y-a.y,vz=d.z-a.z;
+ if(Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)<1e-7)continue;
+ pos.push(a.x,a.y,a.z,b.x,b.y,b.z,d.x,d.y,d.z);for(let k=0;k<9;k++){norm.push(n[i+k]);colors.push(c[i+k])}}
  const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(pos,3));o.setAttribute('normal',new T.Float32BufferAttribute(norm,3));o.setAttribute('color',new T.Float32BufferAttribute(colors,3));return o
 }
 // Alternating paints are applied to the existing surfaces, never as floating polygons.
@@ -192,14 +200,14 @@ function modelShell(root,id){
  const parts=[],lift=root.position.y||0,white='edece2',dark='252d36',red='db3d32',metal='a5b1b9',isSport=sport.has(id),isTour=touring(id);
  function emit(g,c,graphics=false){g.translate(0,lift,0);let a=colored(g,rgb(c));if(graphics)surfaceFinish(a,'Paint',id,'Motorcycle');parts.push(a);g.dispose()}
  // Smooth lofts, tapered ends and controlled section width, not glued spheres.
- function loft(rings,c,n=18,facets=.85,graphics=false){
+ function loft(rings,c,n=24,facets=.85,graphics=false){
   let v=[],ind=[];for(let [z,w,y,r] of rings)for(let i=0;i<n;i++){let th=i*Math.PI*2/n,C=Math.cos(th),S=Math.sin(th);v.push(w*Math.sign(C)*Math.abs(C)**facets,y+r*Math.sign(S)*Math.abs(S)**facets,z)}
   for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){let a=j*n+i,b=j*n+(i+1)%n;ind.push(a,b,b+n,a,b+n,a+n)}
   for(let i=1;i<n-1;i++)ind.push(0,i+1,i,(rings.length-1)*n,(rings.length-1)*n+i,(rings.length-1)*n+i+1);
   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ind);g.computeVertexNormals();emit(g,c,graphics)
  }
  function round(x,y,z,rx,ry,rz,c){let g=new T.SphereGeometry(1,16,9);g.scale(rx,ry,rz);g.translate(x,y,z);emit(g,c)}
- function strip(rings,c){let v=[],ix=[],n=12;for(let [z,y,w,bend] of rings)for(let j=0;j<=n;j++){let u=(j/n)*2-1;v.push(w*u,y-.025*u*u,z+bend*u*u)}for(let i=1;i<rings.length;i++)for(let j=0;j<n;j++){let a=(i-1)*(n+1)+j,b=i*(n+1)+j;ix.push(a,b,a+1,a+1,b,b+1)}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();emit(g,c)}
+ function strip(rings,c){let v=[],ix=[],n=18;for(let [z,y,w,bend] of rings)for(let j=0;j<=n;j++){let u=(j/n)*2-1;v.push(w*u,y-.025*u*u,z+bend*u*u)}for(let i=1;i<rings.length;i++)for(let j=0;j<n;j++){let a=(i-1)*(n+1)+j,b=i*(n+1)+j;ix.push(a,b,a+1,a+1,b,b+1)}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();emit(g,c)}
  function lens(x,y,z,w,he,c){const g=new T.BoxGeometry(w,he,.024);g.translate(x,y,z);emit(g,c)}
  // The rear tail and battery side covers connect to the saddle and rear subframe.
  loft([[.18,.10,h-.11,.048],[.36,tw*.72,h-.09,.089],[.57,tw*.63,h-.085,.073],[wb+.12,.083,h-.072,.039]],paint,16,.83,true);
@@ -236,7 +244,7 @@ function modelShell(root,id){
  }
  // True wheel-arch mudguard: computed around the original front wheel axle.
  const axle=root.getObjectByName('FrontWheel')?.getWorldPosition(new T.Vector3())||new T.Vector3(0,fr,-wb);
- let verts=[],faces=[],steps=24,cols=8;
+ let verts=[],faces=[],steps=32,cols=10;
  let w=(kind==='step'||kind==='cub'?.070:.086)+(isSport?.022:0),r=fr+.033;
  for(let i=0;i<=steps;i++){let a=-1.08+2.10*i/steps;for(let j=0;j<=cols;j++){let t=j/cols*2-1,arch=.020*(1-t*t);verts.push(axle.x+w*t,axle.y-lift+(r+arch)*Math.cos(a),axle.z+(r+arch)*Math.sin(a))}if(i)for(let j=0;j<cols;j++){let a=(i-1)*(cols+1)+j,b=i*(cols+1)+j;faces.push(a,b,a+1,a+1,b,b+1)}}
  let f=new T.BufferGeometry();f.setAttribute('position',new T.Float32BufferAttribute(verts,3));f.setIndex(faces);f.computeVertexNormals();emit(f,id==='africa'?red:paint);
@@ -335,7 +343,7 @@ function bikeBase(root,id,wheelsIncluded){
  const shell=modelShell(root,id),engine=mechanics(root,id),g=geometry([source,shell,engine]);source.dispose();shell.dispose();engine.dispose();return g
 }
 
-export function bikeLOD(root,id){const g=bikeBase(root,id,true);const r=rider(id,true);const parts=[simplify(g,.085),simplify(r.body,.080),simplify(r.head,.075)];const output=geometry(parts);g.dispose();for(let q of parts)q.dispose();return output}
+export function bikeLOD(root,id){const g=bikeBase(root,id,true);const r=rider(id,true);const parts=[simplify(g,.058),simplify(r.body,.057),simplify(r.head,.043)];const output=geometry(parts);g.dispose();for(let q of parts)q.dispose();return output}
 export function sourceMaterial(mesh,id){let old=mesh.material;let c=variants[id]?.[0];return new T.MeshLambertMaterial({color:c&&old?.name==='Paint'?rgb(c):old?.color||rgb('777777'),side:T.DoubleSide})}
 
 const detailCache=new Map();

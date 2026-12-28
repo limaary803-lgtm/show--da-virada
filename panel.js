@@ -35,7 +35,7 @@ function tick(){
 let rosterBusy=false;
 async function refreshRoster(){
  if(!active||serverMode!=='official'||rosterBusy)return;rosterBusy=true;
- try{let after=-1,rows=[];for(let page=0;page<10;page++){let r=await rpc('roster',{token:officialToken,after});if(!r.ok){if(!admin)closed('Seu acesso terminou.');return}rows.push(...r.rows);if(r.rows.length<1000)break;after=r.rows.at(-1).slot;}hooks.onRoster(rows)}catch(e){console.warn('Comboio',e)}finally{rosterBusy=false}
+ try{let after=-1,rows=[];for(let page=0;page<11;page++){let r=await rpc('roster',{token:officialToken,after});if(!r.ok){if(!admin)closed('Seu acesso terminou.');return}rows.push(...r.rows);if(r.rows.length<1000)break;after=r.rows.at(-1).slot;}hooks.onRoster(rows)}catch(e){console.warn('Comboio',e)}finally{rosterBusy=false}
 }
 async function status(){
  const data=await rpc('status',{token:officialToken});serverClock(data.now);serverMode=data.mode;admin=!!data.admin;

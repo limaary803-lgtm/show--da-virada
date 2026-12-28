@@ -5,7 +5,7 @@ create table if not exists role_virada_private.gate (
 );
 insert into role_virada_private.gate(id) values(1) on conflict do nothing;
 create table if not exists role_virada_private.admissions (
- token uuid primary key, slot integer unique not null check(slot between 2 and 9999),
+ token uuid primary key, slot integer unique not null check(slot between 2 and 10199),
  handle text unique not null check(handle ~ '^@[a-z0-9_.]{1,30}$'),
  model text not null, gender text not null, helmet text not null, color text not null,
  passenger text not null, passenger_helmet text not null,
@@ -42,12 +42,12 @@ begin
   if h !~ '^@[a-z0-9_.]{1,30}$' or m is null or m not in ('pop','titan','biz','bros','crosser','lander','ybr','cb300','cbr650','cf400','tenere','africa','s1000','xre','cb500x') or g is null or g not in ('male','female') or hel is null or hel not in ('sanmarino','sl2','norisk','tcross','competicao','none') or col is null or col !~ '^[0-9a-f]{6}$' or p is null or p not in ('none','male','female') or ph is null or ph not in ('sanmarino','sl2','norisk','tcross','competicao','none') then return jsonb_build_object('ok',false,'error','Revise suas escolhas.');end if;
   if exists(select 1 from role_virada_private.admissions where handle=h) then return jsonb_build_object('ok',false,'error','Este arroba já utilizou uma vaga.');end if;
   for i in 1..24 loop
-    candidate:=2+floor(random()*9998)::int;
+    candidate:=2+floor(random()*10198)::int;
     insert into role_virada_private.admissions(token,slot,handle,model,gender,helmet,color,passenger,passenger_helmet) values(t,candidate,h,m,g,hel,col,p,ph) on conflict do nothing returning * into a;
     exit when a.token is not null;
   end loop;
   if a.token is null then
-    select v into candidate from generate_series(2,9999) v where not exists(select 1 from role_virada_private.admissions where slot=v) limit 1;
+    select v into candidate from generate_series(2,10199) v where not exists(select 1 from role_virada_private.admissions where slot=v) limit 1;
     if candidate is not null then insert into role_virada_private.admissions(token,slot,handle,model,gender,helmet,color,passenger,passenger_helmet) values(t,candidate,h,m,g,hel,col,p,ph) on conflict do nothing returning * into a;end if;
   end if;
   if a.token is null then return jsonb_build_object('ok',false,'error','Vaga indisponível ou arroba já utilizado.');end if;
@@ -55,7 +55,7 @@ begin
  end if;
  if op='roster' then
   if not(admin or valid_session) then return jsonb_build_object('ok',false,'error','Seu acesso terminou.');end if;
-  select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) into rows_json from(select slot,handle,model,gender,helmet,color,passenger,passenger_helmet,entered_at from role_virada_private.admissions where slot>greatest(-1,least(9999,coalesce((args->>'after')::int,-1))) order by slot limit 1000)x;
+  select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) into rows_json from(select slot,handle,model,gender,helmet,color,passenger,passenger_helmet,entered_at from role_virada_private.admissions where slot>greatest(-1,least(10199,coalesce((args->>'after')::int,-1))) order by slot limit 1000)x;
   return jsonb_build_object('ok',true,'rows',rows_json);
  end if;
  return jsonb_build_object('ok',false,'error','Operação desconhecida.');
