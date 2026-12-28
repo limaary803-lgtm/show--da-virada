@@ -27,28 +27,27 @@ export function rider(id, low=false){
  limb(hip,knee,.094,pants);ball(...knee,.096,.091,.086,pants);limb(knee,ank,.071,pants);ball(s*.20,.29,.12,.093,.068,.15,'282e38');box(s*.20,.244,.115,.15,.03,.24,'f6f2e9')
  }
  a=head;
- // New chibi NPR reconstruction: open-front shell with large readable face and thick dark edging.
- // Motorcycle meshes remain from the supplied GLB library.
- const skinColor=skin,helmetColor=hair,headY=1.67;
- ball(0,headY,-.033,.305,.325,.287,skinColor);
- function helmetShell(t0,t1,p0,p1,rx,ry,rz,c){const g=new T.SphereGeometry(1,low?8:18,low?5:12,p0,p1-p0,t0,t1-t0);g.scale(rx,ry,rz);g.translate(0,headY+.015,.002);a.push(colored(g,rgb(c)))}
- // crown, sides and back leaving a wide opening towards -Z (theta front).
- // SphereGeometry forward -Z corresponds to phi 3*pi/2.
- helmetShell(0,Math.PI*.47,0,Math.PI*2,.347,.365,.331,helmetColor);
- helmetShell(Math.PI*.39,Math.PI*.92,0,Math.PI*1.13,.347,.365,.331,helmetColor);
- helmetShell(Math.PI*.39,Math.PI*.92,Math.PI*1.87,Math.PI*2,.347,.365,.331,helmetColor);
- // dark opening rim, temples, chin strap; actual face remains visible.
- for(let sign of [-1,1]){
- ball(sign*.278,headY-.06,-.165,.067,.178,.097,'25262a');ball(sign*.294,headY-.01,-.145,.057,.14,.071,helmetColor);
- ball(sign*.325,headY+.015,-.01,.027,.048,.043,'22262a');
- ball(sign*.103,headY+.024,-.284,.042,.055,.021,'20242a');ball(sign*.092,headY+.039,-.303,.012,.014,.008,'fffaf0');
- box(sign*.104,headY+.095,-.278,.082,.016,.02,'493128');
+ // Larger, rounded cartoon helmets with open rectangular visor aperture like the reference.
+ const skinColor=skin,helmetColor=hair,headY=1.65,full=['pop','titan','bros','crosser','cb300'].includes(id);
+ function roundHead(x,y,z,rx,ry,rz,c,power=.82){const g=new T.SphereGeometry(1,low?7:16,low?5:10);const a=g.attributes.position;for(let i=0;i<a.count;i++){const f=q=>Math.sign(q)*Math.pow(Math.abs(q),power);a.setXYZ(i,f(a.getX(i))*rx+x,f(a.getY(i))*ry+y,f(a.getZ(i))*rz+z)}g.computeVertexNormals();a.needsUpdate=true; // nonindexed color conversion
+ const cg=colored(g,rgb(c));head.push(cg);g.dispose()}
+ roundHead(0,headY,-.061,.288,.277,.272,skinColor,.79);
+ function shell(t0,t1,p0,p1,rx,ry,rz,c){const g=new T.SphereGeometry(1,low?9:18,low?5:12,p0,p1-p0,t0,t1-t0);const v=g.attributes.position;for(let i=0;i<v.count;i++){const f=q=>Math.sign(q)*Math.pow(Math.abs(q),.83);v.setXYZ(i,f(v.getX(i))*rx,f(v.getY(i))*ry,f(v.getZ(i))*rz)}g.computeVertexNormals();g.translate(0,headY+.02,.013);a.push(colored(g,rgb(c)));g.dispose()}
+ shell(0,Math.PI*.44,0,Math.PI*2,.352,.355,.342,helmetColor);
+ shell(Math.PI*.38,Math.PI*.93,0,Math.PI*1.12,.352,.355,.342,helmetColor);
+ shell(Math.PI*.38,Math.PI*.93,Math.PI*1.88,Math.PI*2,.352,.355,.342,helmetColor);
+ // Rounded extruded front frame surrounding the face, black gasket and color shell.
+ function shape(w,h,r){const x=-w/2,y=-h/2;let s=new T.Shape();s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
+ function visorRing(w,h,iw,ih,dy,z,c){let sh=shape(w,h,.106),inner=shape(iw,ih,.065);const hole=new T.Path(inner.getPoints(12).reverse());sh.holes.push(hole);let g=new T.ExtrudeGeometry(sh,{depth:.024,bevelEnabled:false,curveSegments:low?3:6});const v=g.attributes.position;for(let i=0;i<v.count;i++){const x=v.getX(i),y=v.getY(i);v.setZ(i,v.getZ(i)+.105*(x/(w*.5))**2+.027*(y/(h*.5))**2)}g.computeVertexNormals();g.translate(0,headY+dy,z);a.push(colored(g,rgb(c)));g.dispose()}
+ if(full){visorRing(.62,.465,.49,.275,.005,-.346,helmetColor);visorRing(.515,.305,.45,.24,.025,-.382,'25262b');for(let side of [-1,1]){ball(side*.276,headY-.06,-.147,.078,.18,.125,helmetColor);ball(side*.257,headY-.043,-.213,.036,.12,.039,'25262a')}ball(0,headY-.218,-.215,.29,.095,.13,helmetColor);for(let x of [-.065,.065])box(x,headY-.201,-.337,.060,.031,.014,'24262a');}
+ else{ball(0,headY+.16,-.228,.29,.044,.132,'282a2c');for(let side of [-1,1]){ball(side*.285,headY-.052,-.155,.064,.17,.088,helmetColor);ball(side*.247,headY-.065,-.218,.027,.135,.031,'25262a')}}
+ // Face features pushed into the opening, readable at selfie distance.
+ for(let side of [-1,1]){
+ ball(side*.100,headY+.034,-.322,.043,.052,.022,'20242a');ball(side*.091,headY+.051,-.341,.013,.014,.008,'fffaf0');box(side*.101,headY+.093,-.312,.082,.017,.02,'493128');
+ ball(side*.328,headY+.008,-.005,.026,.048,.04,'25282d');box(side*.294,headY+.17,-.16,.047,.023,.08,'272b31');
  }
- ball(0,headY-.034,-.303,.037,.036,.034,skinColor);
- ball(0,headY-.126,-.272,.048,.018,.012,'61392c');
- ball(0,headY+.151,-.216,.291,.043,.137,'25262a');
- if(id==='pop'||id==='titan'||id==='cb300'){ball(0,headY+.327,-.04,.09,.029,.055,'da4436')}
- // jacket sleeves and shoes already baked in body geometry.
+ ball(0,headY-.025,-.337,.034,.035,.032,skinColor);if(!full)ball(0,headY-.115,-.297,.048,.019,.014,'61392c');
+ if(['pop','titan','cb300'].includes(id)){box(0,headY+.294,-.176,.115,.038,.034,'d94837');box(0,headY+.321,-.127,.115,.03,.035,'d94837')}
  const result={body:geometry(body),head:geometry(head)};for(let g of [...body,...head])g.dispose();cache.set(key,result);return result
 }
 export const material=new T.ShaderMaterial({
@@ -62,7 +61,7 @@ export const material=new T.ShaderMaterial({
  w=modelMatrix*w;p=w.xyz;n=normalize(mat3(modelMatrix)*N);c=color;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`
  varying vec3 p,n,c;
- void main(){vec3 N=normalize(n);vec3 L=normalize(vec3(-.55,.82,-.40));float sun=max(dot(N,L),0.);float toon=sun>.72?1.0:(sun>.27?.76:.52);vec3 lit=c*(.62+.40*toon);vec3 rgb=pow(max(lit,0.),vec3(.455));float edge=abs(dot(N,normalize(cameraPosition-p)));rgb*=mix(.48,1.,smoothstep(.045,.18,edge));float dist=length(cameraPosition-p);float fog=1.-exp(-dist*dist*.000035);gl_FragColor=vec4(mix(rgb,vec3(.63,.77,.90),min(.88,fog)),1.);}`
+ void main(){vec3 N=normalize(n);vec3 L=normalize(vec3(-.55,.82,-.40));float sun=max(dot(N,L),0.);float toon=sun>.72?1.0:(sun>.27?.76:.52);vec3 lit=c*(.62+.40*toon);vec3 rgb=pow(max(lit,0.),vec3(.455));float edge=abs(dot(N,normalize(cameraPosition-p)));rgb*=mix(.48,1.,smoothstep(.06,.23,edge));float dist=length(cameraPosition-p);float fog=1.-exp(-dist*dist*.000035);gl_FragColor=vec4(mix(rgb,vec3(.63,.77,.90),min(.88,fog)),1.);}`
 });
 // Flatten the actual source GLB, retaining the individual meshes' material colors.
 export function flatten(root,paint=null,filter=()=>true,ground=true){
@@ -93,11 +92,21 @@ function spokedWheel(root,w,pivot){
  for(let side of [-1,1]){const x=side*(half*.85);ring(r,.014,x,'c8d0d3');ring(r*.96,.007,x*1.08,'424950');for(let i=0;i<18;i++){let t=i*Math.PI*2/18,u=t+(i%2?.34:-.34);tube([x*.65,rad*.19*Math.cos(u),rad*.19*Math.sin(u)],[x,r*Math.cos(t),r*Math.sin(t)],.007,'b9c2c8')}}
  const output=geometry(parts);for(let part of parts)part.dispose();return output
 }
+function finishBike(base,id){
+ if(!['titan','bros','ybr','crosser','lander','cb300'].includes(id))return base;
+ const parts=[base];function detail(g,c){parts.push(colored(g,rgb(c)));g.dispose()}
+ // thin engine cooling fins, separated by dark engine block, in addition to the original GLB.
+ let engineY=['bros','crosser','lander'].includes(id)?.57:.49;
+ for(let i=0;i<6;i++){const g=new T.BoxGeometry(.335,.013,.245);g.translate(0,engineY+i*.034,.03);detail(g,'a4a9ab')}
+ // chromed bolt caps and high-contrast crankcase side detail
+ for(let side of [-1,1]){const g=new T.CylinderGeometry(.069,.069,.024,12);g.rotateZ(Math.PI/2);g.translate(side*.173,engineY-.06,.09);detail(g,'bcc4c8');const b=new T.CylinderGeometry(.022,.022,.032,8);b.rotateZ(Math.PI/2);b.translate(side*.187,engineY-.06,.09);detail(b,'454b50')}
+ const output=geometry(parts);for(let part of parts)part.dispose();return output
+}
 export function detailBike(root,id){
  let data=detailCache.get(id);
  if(!data){
   const wheels=['RearWheel','FrontWheel'].map(n=>root.getObjectByName(n)).filter(Boolean);const isUnder=(o,w)=>{for(let n=o;n;n=n.parent)if(n===w)return true;return false};
-  const paint=variants[id]?.[0],body=flatten(root,paint,o=>!wheels.some(w=>isUnder(o,w)),false),parts=[];
+  const paint=variants[id]?.[0],body=finishBike(flatten(root,paint,o=>!wheels.some(w=>isUnder(o,w)),false),id),parts=[];
   for(let w of wheels){const pivot=w.getWorldPosition(new T.Vector3());let g;if(Object.hasOwn(variants,id)){g=spokedWheel(root,w,pivot)}else{g=flatten(root,paint,o=>isUnder(o,w),false);g.translate(-pivot.x,-pivot.y,-pivot.z)}parts.push({g,pivot})}
   data={body,parts};detailCache.set(id,data)
  }
