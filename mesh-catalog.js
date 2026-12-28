@@ -13,3 +13,37 @@ export function importedGeometry(id,paint,tier=0){
  for(let i=0;i<p.length;i+=3){pos[i]=p[i]/1000;pos[i+1]=p[i+1]/1000;pos[i+2]=p[i+2]/1000;const r=c[i],g=c[i+1],b=c[i+2],sat=Math.max(r,g,b)-Math.min(r,g,b);const recolor=tint&&(id==='integral3d'?r<120&&g<120&&b<120&&sat<20&&pos[i+1]>1.50:sat>45&&pos[i+1]>.58);color[i]=recolor?tint.r:srgb[r];color[i+1]=recolor?tint.g:srgb[g];color[i+2]=recolor?tint.b:srgb[b]}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(color,3));geo.setIndex(new T.BufferAttribute(ix,1));geo.computeVertexNormals();const out=geo.toNonIndexed();geo.dispose();return out;
 }
+// Axles measured on the original imported meshes (metres), from side projection.
+// rear/front: vertical centre, longitudinal centre, tire lateral half-width.
+export const importedAxles={
+ moped:[[.423,.665,.047],[.423,-.644,.047]],
+ touring3d:[[.288,.603,.086],[.285,-.690,.082]],
+ sport3d:[[.339,.655,.112],[.340,-.655,.088]],
+ cross3d:[[.336,.665,.080],[.334,-.646,.073]],
+ scooter3d:[[.210,.544,.085],[.210,-.720,.085]]
+};
+export function importedBody(id,paint,tier=0){
+ const raw=importedGeometry(id,null,tier),a=raw.attributes.position,n=raw.attributes.normal,c=raw.attributes.color,positions=[],normals=[],colors=[];
+ const sharpColors={moped:'292f36',touring3d:'43505c',sport3d:'205cc1',cross3d:'e96919',scooter3d:'e6b747'};
+ const bodyPaint=new T.Color('#'+(paint||sharpColors[id])),white=new T.Color('#f2f0e8'),black=new T.Color('#242930'),charcoal=new T.Color('#3c454e'),metal=new T.Color('#a6b2bb'),darkMetal=new T.Color('#666e75'),glass=new T.Color('#7e9eaf'),gold=new T.Color('#bf923c');
+ for(let i=0;i<a.count;i+=3){
+  let x=0,y=0,z=0,r=0,g=0,b=0;for(let j=0;j<3;j++){let k=i+j;x+=a.getX(k)/3;y+=a.getY(k)/3;z+=a.getZ(k)/3;r+=c.getX(k)/3;g+=c.getY(k)/3;b+=c.getZ(k)/3}
+  // The imported asset is fused. Remove triangles inside measured tire volumes;
+  // new wheel meshes and their independently rotating hubs fill those apertures.
+  if(importedAxles[id].some(([cy,cz,w])=>Math.abs(x)<w+.075&&Math.hypot(y-cy,z-cz)<cy*1.02))continue;
+  const max=Math.max(r,g,b),min=Math.min(r,g,b),sat=max-min,lum=(r+g+b)/3;let t;
+  if(id==='scooter3d')t=y>.96&&z>.08?black:(y>.58&&z<-.60&&lum>.35?white:bodyPaint);
+  else if(id==='moped')t=lum<.075?black:lum>.24?metal:charcoal;
+  else if(y>.72&&z<-.55&&sat<.10&&lum>.07)t=glass;
+  else if(lum<.035)t=black;
+  else if(sat>.065&&max===r&&g>b&&g>.08&&y<.67)t=gold;
+  else if(y<.66&&sat<.10)t=lum>.19?metal:lum>.07?darkMetal:black;
+  else if(id==='sport3d'&&lum>.48&&sat<.14)t=white;
+  else if(id==='touring3d'&&lum>.46&&sat<.12)t=metal;
+  else if(y>.77&&z>.15&&lum<.13)t=black;
+  else if(sat>.07||id==='touring3d'&&y>.62)t=bodyPaint;
+  else t=lum>.22?metal:lum>.07?charcoal:black;
+  for(let j=0;j<3;j++){const k=i+j;positions.push(a.getX(k),a.getY(k),a.getZ(k));normals.push(n.getX(k),n.getY(k),n.getZ(k));colors.push(t.r,t.g,t.b)}
+ }
+ raw.dispose();const out=new T.BufferGeometry();out.setAttribute('position',new T.Float32BufferAttribute(positions,3));out.setAttribute('normal',new T.Float32BufferAttribute(normals,3));out.setAttribute('color',new T.Float32BufferAttribute(colors,3));return out
+}
