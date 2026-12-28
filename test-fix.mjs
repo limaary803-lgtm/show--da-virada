@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as T from 'three';
+
+import {createFormation,ROAD_WIDTH} from './formation.js';
+import {createMotion} from './motion.js';
+import {ROUTE} from './route-data.js';
+import {bikeLOD,detailBike,rider,variants} from './fabrica.js';
+import {loadImported,isImported,importedAxles} from './mesh-catalog.js';
+const h=s=>{let k=2166136261;for(const c of String(s))k=Math.imul(k^c.charCodeAt(0),16777619);return k>>>0};
+const route=ROUTE.filter((p,i,a)=>!i||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>.01),span=1274*2.65,motion=createMotion(route,span,3000);
+const sample=(d)=>({...motion.sample(d),y:0}),f=createFormation(sample,motion.bank,h,span,motion.len);
+let worst=0,total=0;for(let step=0;step<=28;step++){const head=step/28*(motion.len+span),seen=new Set();for(let i=0;i<10200;i++){let o=f.slot(i,head),center=f.road(o.distance);assert(Number.isFinite(o.x)&&Number.isFinite(o.z));assert(Math.abs(o.side)+1.45<ROAD_WIDTH/2);worst=Math.max(worst,Math.abs(o.side));seen.add(o.x.toFixed(4)+','+o.z.toFixed(4));const moved=f.slot(i,head,i,{offset:1.7,side:1},{},.8);assert(Math.abs(moved.side)+1.45<ROAD_WIDTH/2);total++}assert.equal(seen.size,10200)}
+console.log('PASS road',total,'slots checked; max lateral centre',worst,'m / road half-width',ROAD_WIDTH/2);
+const source=async id=>{const bytes=fs.readFileSync('./assets/'+({cg125:'ybr',hayabusa:'s1000',delivery:'titan'}[id]||id)+'.glb');const j=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));const offset=20+bytes.readUInt32LE(12)+8;let scene=new T.Group();
+ function attr(i){let a=j.accessors[i],v=j.bufferViews[a.bufferView],size={VEC3:3,SCALAR:1}[a.type],bp={5126:4,5123:2,5125:4}[a.componentType],off=offset+(v.byteOffset||0)+(a.byteOffset||0),array=[];for(let k=0;k<a.count*size;k++)array.push(({5126:()=>bytes.readFloatLE(off+k*bp),5123:()=>bytes.readUInt16LE(off+k*bp),5125:()=>bytes.readUInt32LE(off+k*bp)})[a.componentType]());return size===1?array:new T.Float32BufferAttribute(array,size)}
+ function walk(i,parent){let n=j.nodes[i],group=new T.Group();group.name=n.name;group.position.fromArray(n.translation||[0,0,0]);if(n.rotation)group.quaternion.fromArray(n.rotation);if(n.scale)group.scale.fromArray(n.scale);parent.add(group);if(n.mesh!==undefined)for(let p of j.meshes[n.mesh].primitives){let g=new T.BufferGeometry();g.setAttribute('position',attr(p.attributes.POSITION));g.setAttribute('normal',attr(p.attributes.NORMAL));if(p.indices!==undefined)g.setIndex(attr(p.indices));let m=j.materials[p.material];let col=new T.Color().fromArray(m.pbrMetallicRoughness.baseColorFactor);let mat=new T.MeshBasicMaterial({color:col});mat.name=m.name;group.add(new T.Mesh(g,mat))} for(let c of n.children||[])walk(c,group)}
+ for(let i of j.scenes[0].nodes)walk(i,scene);scene.position.y-=new T.Box3().setFromObject(scene).min.y;scene.updateMatrixWorld(true);return scene};
+for(const id of Object.keys(variants)){if(isImported(id))await loadImported(id);let root=isImported(id)?new T.Group():await source(id);const b=detailBike(root,id),lod=bikeLOD(root,id),far=bikeLOD(root,id,{far:true}),hor=bikeLOD(null,id,{far:true,horizon:true});assert.equal(b.wheels.length,2,id);for(let w of b.wheels){assert(w.userData.radius>0);let v=new T.Vector3(0,w.userData.radius,0);w.rotation.x=-.7;w.updateMatrixWorld(true);let moved=w.localToWorld(v.clone());assert(Math.abs(moved.z-w.position.z)>.05)}for(let m of [lod,far,hor]){assert(m.attributes.position.array.every(Number.isFinite),id);let a=m.attributes.wheelSpin;assert(a&&a.array.some((x,i)=>i%3===2&&x>0),id);assert(a.count===m.attributes.position.count)} console.log('PASS wheel pivots and LOD',id,'detail',b.g.children[1].geometry.attributes.position.count/3,'far',far.attributes.position.count/3,'horizon',hor.attributes.position.count/3)}
