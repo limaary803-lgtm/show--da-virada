@@ -9,8 +9,8 @@ function writeTest(data){storageSet(KEY,JSON.stringify(data))}
 function token(){if(!officialToken){officialToken=crypto.randomUUID();storageSet(TOKEN,officialToken)}return officialToken}
 async function rpc(op,args={}){const {data,error}=await client.rpc('role_virada_panel_v2',{op,args});if(error)throw error;return data}
 function serverClock(now){let n=Date.parse(now);if(Number.isFinite(n))serverOffset=n-Date.now()}
-function options(){return {model:$('entry-bike').value,gender:$('entry-gender').value,helmet:$('entry-helmet').value,color:$('entry-color').value,passenger:$('entry-passenger').value,passenger_helmet:$('passenger-helmet').value}}
-function setOptions(o){if(!o)return;for(let [field,id] of [['model','entry-bike'],['gender','entry-gender'],['helmet','entry-helmet'],['color','entry-color'],['passenger','entry-passenger'],['passenger_helmet','passenger-helmet']])if(o[field])$(id).value=o[field];toggleOptions()}
+function options(){return {model:$('entry-bike').value,gender:$('entry-gender').value,helmet:$('entry-helmet').value,color:$('entry-color').value,passenger:$('entry-passenger').value,passenger_helmet:$('passenger-helmet').value,bike_trim:($('strip-exhaust').checked?1:0)|($('strip-fairing').checked?2:0)|($('strip-headlamp').checked?4:0)}}
+function setOptions(o){if(!o)return;for(let [field,id] of [['model','entry-bike'],['gender','entry-gender'],['helmet','entry-helmet'],['color','entry-color'],['passenger','entry-passenger'],['passenger_helmet','passenger-helmet']])if(o[field])$(id).value=o[field];$('strip-exhaust').checked=!!(o.bike_trim&1);$('strip-fairing').checked=!!(o.bike_trim&2);$('strip-headlamp').checked=!!(o.bike_trim&4);toggleOptions()}
 function toggleOptions(){$('passenger-options').hidden=$('entry-passenger').value==='none';$('entry-color').disabled=$('entry-helmet').value==='none'}
 function closed(text){
  active=false;hooks?.onClose?.();$('arena').hidden=true;$('registration').hidden=false;$('join-form').hidden=true;$('entry-closed').hidden=false;$('entry-closed').querySelector('h2').textContent=text||'Seu tempo de passeio acabou.';
@@ -22,7 +22,7 @@ function displayForm(message){
 }
 function launch(o,end,asAdmin=false){
  settings=o;deadline=end||0;active=true;adminSession=asAdmin;$('registration').hidden=true;$('arena').hidden=false;$('edit-look').hidden=serverMode==='official'&&!asAdmin;
- $('guest-config-label').textContent=(o.gender==='female'?'Piloto mulher':'Piloto homem')+' · '+(o.passenger==='none'?'sem garupa':'com garupa');
+ $('guest-config-label').textContent=(o.gender==='female'?'Piloto mulher':'Piloto homem')+' · '+(o.passenger==='none'?'sem garupa':'com garupa')+(o.bike_trim?' · depenada':'');
  $('session-timer').textContent=asAdmin?'Organizador':deadline?'40:00':'Teste livre';hooks.onEnter(o,asAdmin);tick();
  if(serverMode==='official')refreshRoster();
 }
