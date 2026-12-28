@@ -45,10 +45,10 @@ export const material=new T.ShaderMaterial({
  void main(){vec3 N=normalize(n);vec3 L=normalize(vec3(-.55,.82,-.40));float sun=max(dot(N,L),0.);vec3 lit=c*(.47+.16*max(N.y,0.)+.77*sun);vec3 rgb=pow(max(lit,0.),vec3(.455));float dist=length(cameraPosition-p);float fog=1.-exp(-dist*dist*.000085);gl_FragColor=vec4(mix(rgb,vec3(.63,.77,.90),min(.88,fog)),1.);}`
 });
 // Flatten the actual source GLB, retaining the individual meshes' material colors.
-export function flatten(root,paint=null){
+export function flatten(root,paint=null,filter=()=>true,ground=true){
  root.updateMatrixWorld(true);const parts=[];
- root.traverse(o=>{if(!o.isMesh)return;let g=o.geometry;let mat=Array.isArray(o.material)?o.material[0]:o.material;let c=(paint&&mat?.name==='Paint')?rgb(paint):(mat?.color||rgb('777777'));let a=colored(g,c);a.applyMatrix4(o.matrixWorld);parts.push(a)});
- const g=geometry(parts);for(let p of parts)p.dispose();g.computeBoundingBox();g.translate(0,-g.boundingBox.min.y,0);return g
+ root.traverse(o=>{if(!o.isMesh||!filter(o))return;let g=o.geometry;let mat=Array.isArray(o.material)?o.material[0]:o.material;let c=(paint&&mat?.name==='Paint')?rgb(paint):(mat?.color||rgb('777777'));let a=colored(g,c);a.applyMatrix4(o.matrixWorld);parts.push(a)});
+ const g=geometry(parts);for(let p of parts)p.dispose();g.computeBoundingBox();if(ground)g.translate(0,-g.boundingBox.min.y,0);return g
 }
 // Distance LOD by vertex clustering, retaining the original silhouette/material colors.
 export function simplify(g,cell=.12){
@@ -59,3 +59,15 @@ export function simplify(g,cell=.12){
 }
 export function bikeLOD(root,id){const g=flatten(root,variants[id]?.[0]);const r=rider(id,true);const simplified=simplify(g,.12);const output=geometry([simplified,simplify(r.body,.10),simplify(r.head,.09)]);g.dispose();simplified.dispose();return output}
 export function sourceMaterial(mesh,id){let old=mesh.material;let c=variants[id]?.[0];return new T.MeshLambertMaterial({color:c&&old?.name==='Paint'?rgb(c):old?.color||rgb('777777'),side:T.DoubleSide})}
+
+const detailCache=new Map();
+export function detailBike(root,id){
+ let data=detailCache.get(id);
+ if(!data){
+  const wheels=['RearWheel','FrontWheel'].map(n=>root.getObjectByName(n)).filter(Boolean);const isUnder=(o,w)=>{for(let n=o;n;n=n.parent)if(n===w)return true;return false};
+  const paint=variants[id]?.[0],body=flatten(root,paint,o=>!wheels.some(w=>isUnder(o,w)),false),parts=[];
+  for(let w of wheels){const pivot=w.getWorldPosition(new T.Vector3()),g=flatten(root,paint,o=>isUnder(o,w),false);g.translate(-pivot.x,-pivot.y,-pivot.z);parts.push({g,pivot})}
+  data={body,parts};detailCache.set(id,data)
+ }
+ let g=new T.Group();g.add(new T.Mesh(data.body,material));let wheels=data.parts.map(({g:geo,pivot})=>{const m=new T.Mesh(geo,material);m.position.copy(pivot);g.add(m);return m});return {g,wheels}
+}
