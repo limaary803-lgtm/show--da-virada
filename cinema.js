@@ -84,7 +84,7 @@ export function createCinema(renderer,scene,sun,hemisphere,originalMaterial,outl
   if(!o.isMesh||!o.material||Array.isArray(o.material))return;
   if(o.userData.cinemaOverlay||o.material.userData?.cinematicShared)return;
   if(o.material===outline||o.isLineSegments){if(o.material===outline&&!hidden.has(o)){hidden.set(o,o.visible);o.visible=false;}return}
-  let m=null,old=o.material,role=o.userData.cinemaRole;
+  let m=null,old=o.material,role=o.userData.cinemaRole;if(role==='convoy'&&o.geometry.attributes.wheelSpin)return;
   if(role==='road'){m=road;if(!o.geometry.attributes.uv){let a=o.geometry.attributes.position,uv=new Float32Array(a.count*2),n=new Float32Array(a.count*3);for(let j=0;j<a.count;j++){uv[j*2]=a.getX(j)*.42;uv[j*2+1]=a.getZ(j)*.42;n[j*3+1]=1}o.geometry.setAttribute('uv',new T.BufferAttribute(uv,2));o.geometry.setAttribute('normal',new T.BufferAttribute(n,3))}}
   else if(old===originalMaterial){m=role==='cloth'?body:role==='helmet'?helmet:role==='bike'||role==='convoy'?bike:body;}
   else if(old.isMeshToonMaterial||old.isMeshLambertMaterial){if(!worldMaterials.has(old)){const q=new T.MeshStandardMaterial({color:old.color,map:old.map||null,side:old.side,transparent:old.transparent,opacity:old.opacity,roughness:.88,metalness:.02,envMapIntensity:.4});q.userData.cinematicShared=true;worldMaterials.set(old,q)}m=worldMaterials.get(old)}
@@ -119,7 +119,7 @@ export function createCinema(renderer,scene,sun,hemisphere,originalMaterial,outl
   pipeline.uniforms.sun.value.set(projected.x*.5+.5,projected.y*.5+.5);
   const inView=projected.z<1&&Math.abs(projected.x)<1.5&&Math.abs(projected.y)<1.5;
   pipeline.uniforms.rays.value=inView?(mode==='ultra'?.33:.15):0;
-  pipeline.uniforms.motion.value=moving?(mode==='ultra'?.013:.007):0;pipeline.uniforms.bloom.value=mode==='ultra'?.34:.19;lastFrame=now;
+  pipeline.uniforms.motion.value=moving?(mode==='ultra'?.002:.001):0;pipeline.uniforms.bloom.value=mode==='ultra'?.34:.19;lastFrame=now;
  }
  function render(camera){
   if(mode==='original'||mode==='leve'||!pipeline){renderer.render(scene,camera);return}
