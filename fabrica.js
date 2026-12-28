@@ -28,7 +28,7 @@ function rgb(h){return new T.Color('#'+h)}
 function colored(g,c){let a=g.index?g.toNonIndexed():g;let col=new Float32Array(a.attributes.position.count*3);for(let i=0;i<col.length;i+=3){col[i]=c.r;col[i+1]=c.g;col[i+2]=c.b}const b=new T.BufferGeometry();b.setAttribute('position',a.attributes.position.clone());b.setAttribute('normal',a.attributes.normal.clone());b.setAttribute('color',new T.BufferAttribute(col,3));return b}
 function geometry(parts){return mergeGeometries(parts,false)}
 export function rider(id, low=false, opts={}){
- const kind=opts.helmet||'auto',gender=opts.gender||'male',passenger=opts.passenger===true,color=opts.color||'',look=opts.appearance||{},prefix=passenger?'passenger_':'',pick=k=>look[prefix+k],key=[id,low,kind,gender,passenger,color,JSON.stringify(look)].join(':');if(cache.has(key))return cache.get(key);
+ const kind=opts.helmet||'auto',gender=opts.gender||'male',passenger=opts.passenger===true,color=opts.color||'',look=opts.appearance||{},prefix=passenger?'passenger_':'',pick=k=>look[prefix+k],key=[id,low,kind,gender,passenger,color,!!opts.wave,JSON.stringify(look)].join(':');if(cache.has(key))return cache.get(key);
  const [,skin,baseShirt,basePants,hair,helmet]=variants[id]||defaultV;const safe=(x,d)=>/^[0-9a-f]{6}$/.test(x||'')?x:d,shirt=safe(pick('top_color'),passenger?(gender==='female'?'ad536b':'d17635'):baseShirt),bottom=pick('bottom')||(passenger&&gender==='female'?'legging':'jeans'),pants=bottom==='legging'?'20242c':bottom==='short'?'303842':basePants,top=pick('top')||'jacket',shoe=pick('shoes')==='boots'?'17191d':'303743',design=pick('helmet_design')||['stripe','solid','bolt'][Object.keys(variants).indexOf(id)%3];
  const body=[],head=[];let a=body,visorGeometry=null;
  const fitted=seatedPose(id,passenger),seatY=fitted.hipY-.84,seatZ=fitted.hipZ-.25,leanAngle=fitted.lean;
@@ -41,6 +41,7 @@ export function rider(id, low=false, opts={}){
  // Solid colored upper body with contrasting cuffs, matching the approved videos.
  for(let s of [-1,1]){
  let sh=[s*.205,1.20,.13],el=[s*.285,1.025,-.105],ha=local(passenger?[s*.18,seatedPose(id).hipY+.22,.27]:gripTarget(id,s));
+ if(opts.wave&&!passenger&&s===-1){el=[-.39,1.32,.075];ha=[-.48,1.57,.02]}
  ball(...sh,.107,.112,.103,shirt);limb(sh,el,.081,shirt);ball(...el,.081,.079,.079,shirt);limb(el,ha,.072,top==='tee'?skin:shirt);ball(...ha,.071,.067,.066,skin);if(top!=='tee')limb(el,el.map((v,i)=>v+(ha[i]-v)*.24),.078,shirt);
  let hip=[s*.115,.85,.25],knee=[s*.22,.61,-.09],ank=local(passenger?[s*.22,.51,.46]:[s*.225,.43,.105]);
  if(bottom==='short'){let mid=hip.map((v,i)=>v+(knee[i]-v)*.58);limb(hip,mid,.094,pants);limb(mid,knee,.079,skin);ball(...knee,.083,.080,.077,skin);limb(knee,ank,.065,skin)}else{limb(hip,knee,bottom==='legging'?.080:.094,pants);ball(...knee,.086,.086,.08,pants);limb(knee,ank,.071,pants)}ball(ank[0],ank[1]-.035,ank[2]-.045,.092,.064,.13,shoe);box(ank[0],ank[1]-.082,ank[2]-.045,.15,.027,.22,pick('shoes')==='boots'?'22252b':'f6f2e9')
@@ -375,7 +376,7 @@ function bikeBase(root,id,wheelsIncluded,trim=0,paint){
 }
 
 export function paintOf(opts={}){const c=opts.appearance?.bike_color;return /^[0-9a-f]{6}$/.test(c||'')?c:undefined}
-export function bikeLOD(root,id,opts={}){const far=opts.far;const g=bikeBase(root,id,true,bikeTrim(opts),paintOf(opts));const r=rider(id,true,opts);const parts=[simplify(g,far?.092:.058),simplify(r.body,far?.083:.057),simplify(r.head,far?.065:.043)];if(opts.passenger&&opts.passenger!=='none'){const back=rider(id,true,{...opts,gender:opts.passenger,helmet:opts.passenger_helmet,color:opts.appearance?.passenger_color,passenger:true});parts.push(simplify(back.body,.085),simplify(back.head,.068))}const output=geometry(parts);g.dispose();for(let q of parts)q.dispose();return output}
+export function bikeLOD(root,id,opts={}){const far=opts.far;const g=bikeBase(root,id,true,bikeTrim(opts),paintOf(opts));const r=rider(id,true,opts);const parts=[simplify(g,far?.112:.058),simplify(r.body,far?.099:.057),simplify(r.head,far?.075:.043)];if(opts.passenger&&opts.passenger!=='none'){const back=rider(id,true,{...opts,gender:opts.passenger,helmet:opts.passenger_helmet,color:opts.appearance?.passenger_color,passenger:true});parts.push(simplify(back.body,.085),simplify(back.head,.068))}const output=geometry(parts);g.dispose();for(let q of parts)q.dispose();return output}
 export function sourceMaterial(mesh,id){let old=mesh.material;let c=variants[id]?.[0];return new T.MeshLambertMaterial({color:c&&old?.name==='Paint'?rgb(c):old?.color||rgb('777777'),side:T.DoubleSide})}
 
 const detailCache=new Map();
