@@ -1,5 +1,5 @@
 // Entry flow for the open rehearsal and the later official one-time admission.
-import {createLive} from './live-sync.js';
+import {createLive} from './live-sync.js?v=director1';
 import {SUPABASE_URL,SUPABASE_KEY} from './config.js';
 const $=id=>document.getElementById(id),KEY='role-virada-panel-v2-test',TOKEN='role-virada-panel-v2-token',DURATION=40*60*1000;
 function storageGet(key){try{return localStorage.getItem(key)}catch{return null}}
@@ -7,9 +7,17 @@ function storageSet(key,v){try{localStorage.setItem(key,v)}catch{}}
 let client,serverMode='checking',admin=false,active=false,adminSession=false,deadline=0,serverOffset=0,settings=null,officialToken=storageGet(TOKEN),eventStart=null,hooks;
 let live=null,chatRows=new Map(),chatOpen=false;
 export function publishRide(data){live?.sendState(data)}
-function stopLive(){live?.stop();live=null;$('chat-toggle').hidden=true;$('live-chat').hidden=true;chatOpen=false;chatRows.clear();$('chat-log').replaceChildren()}
+function stopLive(){stopDirector();live?.stop();live=null;$('chat-toggle').hidden=true;$('live-chat').hidden=true;chatOpen=false;chatRows.clear();$('chat-log').replaceChildren()}
 function addChat(row){if(!row||chatRows.has(row.id))return;chatRows.set(row.id,row);const rows=[...chatRows.values()].sort((a,b)=>Number(a.id)-Number(b.id)).slice(-50);chatRows=new Map(rows.map(r=>[r.id,r]));const root=$('chat-log');root.replaceChildren();for(const r of rows){const line=document.createElement('p'),name=document.createElement('strong');name.textContent=r.handle;line.append(name,document.createTextNode(' '+r.message));root.append(line)}root.scrollTop=root.scrollHeight}
-function startLive(asAdmin){stopLive();if(serverMode!=='test'||!client||document.body.classList.contains('obs'))return;$('chat-toggle').hidden=false;$('chat-send').disabled=asAdmin;$('chat-message').disabled=asAdmin;live=createLive(client,asAdmin?null:officialToken,{onState:r=>hooks.onRemoteState?.(r),onChat:addChat,onStatus:s=>{$('chat-status').textContent=s}})}
+function startLive(asAdmin){stopLive();if(serverMode!=='test'||!client)return;$('chat-toggle').hidden=document.body.classList.contains('obs');$('chat-send').disabled=asAdmin;$('chat-message').disabled=asAdmin;live=createLive(client,asAdmin?null:officialToken,{onState:r=>hooks.onRemoteState?.(r),onChat:addChat,onStatus:s=>{$('chat-status').textContent=s}})}
+let directorChannel=null,gate=null,gateTimer=null,activityTimer=null,activityCursor=0,activityBusy=false;
+async function directorRpc(op,args={}){const {data,error}=await client.rpc('role_ride_director_v1',{op,args:{...args,mode:serverMode}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Controle indisponível');return data}
+function acceptGate(row){if(!row||row.mode!==serverMode||gate&&row.revision<gate.revision)return;gate=row;hooks.onGate?.(row);$('director-start').disabled=!!row.started_at;$('director-reset').hidden=serverMode!=='test'||!row.started_at}
+async function readGate(){try{const d=await directorRpc('status');serverClock(d.now);acceptGate(d.gate)}catch(e){console.warn('Largada',e)}}
+function stopDirector(){if(directorChannel)client.removeChannel(directorChannel);directorChannel=null;clearInterval(gateTimer);clearInterval(activityTimer);gate=null;activityCursor=0;$('director-controls').hidden=true;$('director-activity').hidden=true}
+function startDirector(asAdmin){stopDirector();$('director-controls').hidden=!asAdmin;$('director-activity').hidden=true;directorChannel=client.channel('role-ride-gate-'+serverMode).on('postgres_changes',{event:'UPDATE',schema:'public',table:'role_ride_gate_v1'},p=>acceptGate(p.new)).subscribe();void readGate();gateTimer=setInterval(readGate,5000);if(asAdmin&&serverMode==='test'){activityTimer=setInterval(readActivity,1400);void readActivity()}}
+const activityRows=new Map();
+async function readActivity(){if(activityBusy||!adminSession||!active)return;activityBusy=true;try{for(let page=0;page<10;page++){const r=await directorRpc('activity',{after:activityCursor});for(const a of r.rows){activityCursor=Math.max(activityCursor,Number(a.id));activityRows.set(a.id,a);hooks.onActivity?.(a)}if(r.rows.length<200)break;}while(activityRows.size>200)activityRows.delete(activityRows.keys().next().value);const root=$('activity-list');root.replaceChildren();for(const a of [...activityRows.values()].reverse()){const b=document.createElement('button');b.type='button';b.textContent=a.handle+' · '+({wheelie:'empinou',rev:'acelerou / cortou giro',boost:'acelerou',slow:'reduziu',normal:'ritmo normal'}[a.action]||a.action);b.onclick=()=>hooks.onFollow?.(a);root.append(b)}}catch(e){console.warn('Atividade',e)}finally{activityBusy=false}}
 function readTest(){try{return JSON.parse(storageGet(KEY)||'null')}catch{return null}}
 function writeTest(data){storageSet(KEY,JSON.stringify(data))}
 function token(){if(!officialToken){officialToken=crypto.randomUUID();storageSet(TOKEN,officialToken)}return officialToken}
@@ -33,7 +41,7 @@ function launch(o,end,asAdmin=false){
  settings=o;deadline=end||0;active=true;adminSession=asAdmin;$('registration').hidden=true;$('arena').hidden=false;$('edit-look').hidden=serverMode==='official'&&!asAdmin;
  $('guest-config-label').textContent=(o.gender==='female'?'Piloto mulher':'Piloto homem')+' · '+(o.passenger==='none'?'sem garupa':'com garupa')+(o.bike_trim?' · depenada':'');
  $('session-timer').textContent=asAdmin?'Organizador':deadline?'40:00':'Teste livre';hooks.onEnter({...o,event_started_at:serverMode==='test'?(o.epoch||new Date().toISOString()):eventStart,rehearsal:serverMode==='test',clock_offset:serverOffset},asAdmin);tick();
- startLive(asAdmin);refreshRoster();
+ startLive(asAdmin);startDirector(asAdmin);refreshRoster();
 }
 function tick(){
  if(!deadline)return;
@@ -53,7 +61,7 @@ async function status(){
  return data
 }
 export async function initPanel(callbacks,models,obs){
- hooks=callbacks;$('chat-toggle').onclick=()=>{chatOpen=!chatOpen;$('live-chat').hidden=!chatOpen;$('chat-toggle').setAttribute('aria-expanded',String(chatOpen));if(chatOpen)$('chat-log').scrollTop=$('chat-log').scrollHeight};$('chat-close').onclick=()=>{$('chat-toggle').click()};$('chat-form').onsubmit=async e=>{e.preventDefault();const input=$('chat-message'),button=$('chat-send'),message=input.value.trim();if(!message||!live)return;button.disabled=true;try{await live.sendChat(message);input.value='';$('chat-error').textContent=''}catch(e){$('chat-error').textContent=e.message}finally{button.disabled=false}};for(let [id,name] of Object.entries(models))$('entry-bike').add(new Option(name,id));$('entry-bike').value='titan';
+ hooks=callbacks;$('director-start').onclick=async()=>{if(!adminSession||!confirm('Liberar a largada para todos em 5 segundos?'))return;try{const d=await directorRpc('start');acceptGate(d.gate)}catch(e){$('director-status').textContent=e.message}};$('director-reset').onclick=async()=>{if(!adminSession||!confirm('Recolocar o ensaio na largada?'))return;try{const d=await directorRpc('reset');acceptGate(d.gate)}catch(e){$('director-status').textContent=e.message}};$('director-activity-toggle').onclick=()=>{$('director-activity').hidden=!$('director-activity').hidden};$('chat-toggle').onclick=()=>{chatOpen=!chatOpen;$('live-chat').hidden=!chatOpen;$('chat-toggle').setAttribute('aria-expanded',String(chatOpen));if(chatOpen)$('chat-log').scrollTop=$('chat-log').scrollHeight};$('chat-close').onclick=()=>{$('chat-toggle').click()};$('chat-form').onsubmit=async e=>{e.preventDefault();const input=$('chat-message'),button=$('chat-send'),message=input.value.trim();if(!message||!live)return;button.disabled=true;try{await live.sendChat(message);input.value='';$('chat-error').textContent=''}catch(e){$('chat-error').textContent=e.message}finally{button.disabled=false}};for(let [id,name] of Object.entries(models))$('entry-bike').add(new Option(name,id));$('entry-bike').value='titan';
  $('entry-passenger').onchange=()=>{toggleOptions();$('look-passenger_bottom').value=$('entry-passenger').value==='female'?'legging':'jeans'};$('entry-helmet').onchange=toggleOptions;$('entry-bike').onchange=toggleOptions;$('join-form').addEventListener('change',()=>hooks?.onPreview?.(options()));toggleOptions();$('join-button').disabled=true;
  $('edit-look').onclick=()=>{if(serverMode==='official'&&!admin)return;active=false;stopLive();hooks.onClose();displayForm(serverMode==='test'?'Ajuste seu visual e volte quando quiser.':'Ajuste seu visual. O seu contador não reinicia.');setOptions(settings);if(settings?.handle)$('entry-handle').value=settings.handle};
  $('join-form').onsubmit=async e=>{
