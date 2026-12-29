@@ -49,3 +49,7 @@
 .director-scrub,.director-tools{width:100%;display:flex;gap:6px;align-items:center}.director-scrub input{min-width:0;flex:1;width:auto;accent-color:#d7ff72;touch-action:pan-x}.director-tools button{flex:1}.director-tools{flex-wrap:wrap}#director-gesture-note{font-size:11px;color:#d8e6ce}#director-show{position:absolute;z-index:30;left:8px;top:88px;font-size:12px;background:#15211ee8;color:white;min-height:34px;padding:8px}.obs #director-show{display:none!important}
 .organizer-active #director-activity{top:auto;bottom:12px;max-height:40%}
 @media(orientation:landscape) and (max-height:550px){.organizer-active:not(.obs) #director-controls{top:53px;width:min(310px,calc(100% - 16px));padding:6px;gap:3px}.organizer-active #director-start{flex-basis:auto;font-size:14px;min-height:34px}.organizer-active #director-controls button{min-height:29px;font-size:10px}.organizer-active #director-gesture-note{font-size:10px}#director-show{top:53px}}
+
+#recording-indicator{position:absolute;left:12px;top:50px;z-index:32;display:flex;align-items:center;gap:8px;padding:7px 10px;background:#182120ed;border:1px solid #e76464;border-radius:12px;font-size:12px;color:#ff7b78;font-weight:700}#recording-indicator[hidden]{display:none}#recording-indicator button{padding:6px 9px;font-size:12px;color:white;background:#a33939;border-radius:7px}#director-record[aria-pressed="true"]{background:#a33939;color:white}#recording-status{font-size:11px;width:100%;color:#d8e6ce}
+
+.admin-login[hidden],#organizer-access[hidden]{display:none!important}
