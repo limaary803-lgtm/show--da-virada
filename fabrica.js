@@ -33,16 +33,16 @@ export function rider(id, low=false, opts={}){
  const kind=opts.helmet||'auto',gender=opts.gender||'male',passenger=opts.passenger===true,color=opts.color||'',look=opts.appearance||{},prefix=passenger?'passenger_':'',pick=k=>look[prefix+k],key=[id,low,kind,gender,passenger,color,!!opts.wave,JSON.stringify(look)].join(':');if(cache.has(key))return cache.get(key);
  const [,skin,baseShirt,basePants,hair,helmet]=variants[id]||defaultV;const safe=(x,d)=>/^[0-9a-f]{6}$/.test(x||'')?x:d,shirt=safe(pick('top_color'),passenger?(gender==='female'?'ad536b':'d17635'):baseShirt),bottom=pick('bottom')||(passenger&&gender==='female'?'legging':'jeans'),pants=bottom==='legging'?'20242c':bottom==='short'?'303842':basePants,top=pick('top')||'jacket',shoe=pick('shoes')==='boots'?'17191d':'303743',design=pick('helmet_design')||['stripe','solid','bolt'][Object.keys(variants).indexOf(id)%3];
  const body=[],head=[];let a=body,visorGeometry=null;
- const fitted=seatedPose(id,passenger),seatY=fitted.hipY-.84,seatZ=fitted.hipZ-.25,leanAngle=fitted.lean;
+ const fitted=seatedPose(id,passenger),closePillion=passenger&&gender==='female',seatY=fitted.hipY-.84,seatZ=fitted.hipZ-.25-(closePillion?.045:0),leanAngle=closePillion?Math.max(.08,seatedPose(id).lean+.065):fitted.lean;
  // Fit palms and boots to the actual grip and footrest after the riding-pose transform.
  const local=(v)=>{let q=new T.Vector3(...v);q.sub(new T.Vector3(0,.84+seatY,.25+seatZ));q.applyAxisAngle(new T.Vector3(1,0,0),leanAngle);q.add(new T.Vector3(0,.84,.25));return q.toArray()};
  function ball(x,y,z,rx,ry,rz,c,hemi=false){const g=new T.SphereGeometry(1,low?10:16,low?6:10,0,Math.PI*2,0,hemi?Math.PI/2:Math.PI);g.scale(rx,ry,rz);g.translate(x,y,z);a.push(colored(g,rgb(c)))}
  function box(x,y,z,sx,sy,sz,c){let g=new T.BoxGeometry(sx,sy,sz);g.translate(x,y,z);a.push(colored(g,rgb(c)))}
  function limb(x,y,r,c){let aa=new T.Vector3(...x),bb=new T.Vector3(...y),v=bb.clone().sub(aa),g=new T.CylinderGeometry(r,r,v.length(),low?7:10);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()));g.translate(...aa.add(bb).multiplyScalar(.5).toArray());a.push(colored(g,rgb(c)))}
- ball(0,.84,.25,.169,.103,.145,pants);ball(0,1.075,.17,gender==='female'?.205:.225,.242,.145,shirt);ball(0,1.285,.13,.10,.10,.10,skin);
+ ball(0,.84,.25,.169,.103,.145,pants);ball(0,1.075,closePillion?.07:.17,gender==='female'?.205:.225,.242,.145,shirt);ball(0,1.285,closePillion?.095:.13,.10,.10,.10,skin);
  // Solid colored upper body with contrasting cuffs, matching the approved videos.
  for(let s of [-1,1]){
- let sh=[s*.205,1.20,.13],el=[s*.285,1.025,-.105],ha=local(passenger?[s*.18,seatedPose(id).hipY+.22,.27]:gripTarget(id,s));
+ let sh=[s*.205,1.20,closePillion?.035:.13],el=closePillion?[s*.31,1.025,-.17]:[s*.285,1.025,-.105],ha=local(passenger?[s*(closePillion?.22:.18),seatedPose(id).hipY+(closePillion?.26:.22),closePillion?.14:.27]:gripTarget(id,s));
  if(opts.wave&&!passenger&&s===-1){el=[-.39,1.32,.075];ha=[-.48,1.57,.02]}
  ball(...sh,.107,.112,.103,shirt);limb(sh,el,.081,shirt);ball(...el,.081,.079,.079,shirt);limb(el,ha,.072,top==='tee'?skin:shirt);ball(...ha,.071,.067,.066,skin);if(top!=='tee')limb(el,el.map((v,i)=>v+(ha[i]-v)*.24),.078,shirt);
  let hip=[s*.115,.85,.25],knee=passenger&&id==='scooter3d'?[s*.38,.63,.07]:[s*.22,.61,-.09],ank=local(passenger?(id==='scooter3d'?[s*.44,.42,.43]:id==='moped'?[s*.26,.51,.69]:[s*.28,.51,.56]):[s*.225,.43,.105]);
@@ -76,8 +76,12 @@ export function rider(id, low=false, opts={}){
  }
  if(kind==='integral3d'){head.push(importedGeometry('integral3d',helmetColor,low?2:0))}else if(kind==='none'){
   ball(0,headY-.02,-.025,.262,.276,.258,skin);
-  ball(0,headY+.106,.006,.270,.195,.256,gender==='female'?'51372c':'3c3028',true);
-  if(gender==='female'){ball(0,headY-.015,.155,.239,.25,.16,'51372c');ball(0,headY+.10,.232,.12,.125,.10,'51372c')}
+  const hairShade=gender==='female'?safe(pick('hair_color'),'51372c'):'3c3028',curly=gender==='female'&&pick('hair_style')==='curly';
+  ball(0,headY+.106,.006,.270,.195,.256,hairShade,true);
+  if(gender==='female'){
+   if(curly){for(let row=0;row<3;row++){for(let j=0;j<8;j++){let angle=-Math.PI*.65+j*Math.PI*1.30/7;ball(Math.sin(angle)*(.19+row*.015),headY+.19-row*.16,.175+Math.cos(angle)*.1,.094,.105,.092,hairShade)}}}
+   else{ball(0,headY-.065,.17,.239,.285,.15,hairShade);for(let side of [-1,1])ball(side*.20,headY-.14,.12,.080,.235,.12,hairShade)}
+  }
   for(let side of [-1,1]){ball(side*.256,headY-.015,-.02,.043,.071,.043,skin);ball(side*.098,headY+.026,-.256,.043,.052,.018,'262a30');ball(side*.087,headY+.043,-.274,.013,.014,.006,'fff9e8');ball(side*.097,headY+.092,-.248,.044,.012,.012,'48362c')}
   ball(0,headY-.038,-.282,.032,.035,.027,skin);ball(0,headY-.102,-.263,.038,.011,.006,'673c32')
  }else{
@@ -134,7 +138,7 @@ export function rider(id, low=false, opts={}){
  // A slim stripe follows the domed top rather than floating above it.
  if(design==='stripe')surface(-.095,.095,()=>.08,p=>upper(p)-.09,1.003,id==='s1000'?'2a66b7':'cf3738',4,low?4:10);
  }
- const result={body:geometry(body),head:geometry(head),visor:visorGeometry};const [y,z,lean]=[seatY,seatZ,leanAngle];for(let g of [result.body,result.head,visorGeometry].filter(Boolean)){if(g!==result.body)g.translate(0,0,passenger?.22:.11);g.translate(0,-.84,-.25);g.rotateX(-lean);g.translate(0,.84+y,.25+z)}for(let g of [...body,...head])g.dispose();cache.set(key,result);return result
+ const result={body:geometry(body),head:geometry(head),visor:visorGeometry};const [y,z,lean]=[seatY,seatZ,leanAngle];for(let g of [result.body,result.head,visorGeometry].filter(Boolean)){if(g!==result.body)g.translate(0,0,closePillion?.38+Math.max(0,leanAngle-.08)*.64:passenger?.22:.11);g.translate(0,-.84,-.25);g.rotateX(-lean);g.translate(0,.84+y,.25+z)}for(let g of [...body,...head])g.dispose();cache.set(key,result);return result
 }
 export const material=new T.ShaderMaterial({
  side:T.DoubleSide,vertexColors:true,uniforms:{cinemaStyle:{value:0},wheelTravel:{value:0}},
