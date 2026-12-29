@@ -84,6 +84,24 @@ export function rider(id, low=false, opts={}){
   }
   for(let side of [-1,1]){ball(side*.256,headY-.015,-.02,.043,.071,.043,skin);ball(side*.098,headY+.026,-.256,.043,.052,.018,'262a30');ball(side*.087,headY+.043,-.274,.013,.014,.006,'fff9e8');ball(side*.097,headY+.092,-.248,.044,.012,.012,'48362c')}
   ball(0,headY-.038,-.282,.032,.035,.027,skin);ball(0,headY-.102,-.263,.038,.011,.006,'673c32')
+  const accessory=pick('accessory')||'none';
+  if(accessory==='cap'||accessory==='cap_juliette'){
+   // Crown and curved projecting visor, solid fabric with a contrasting seam.
+   ball(0,headY+.125,-.015,.285,.195,.275,'252a30',true);
+   ball(0,headY+.134,-.233,.267,.026,.170,'252a30');
+   ball(0,headY+.315,-.012,.026,.013,.025,'343b40');
+   ball(0,headY+.21,-.192,.049,.035,.009,'e5e3da');
+  }
+  if(accessory==='juliette'||accessory==='cap_juliette'){
+   // Mandrake wraparound sport glasses, separate lenses, bridge and temple arms.
+   for(const side of [-1,1]){
+    ball(side*.112,headY+.033,-.278,.112,.059,.031,'252a30');
+    ball(side*.112,headY+.033,-.301,.095,.045,.016,'466773');
+    ball(side*.086,headY+.049,-.315,.052,.009,.004,'b9d5e3');
+    limb([side*.204,headY+.04,-.275],[side*.263,headY+.035,-.026],.018,'252a30');
+   }
+   limb([-.033,headY+.044,-.305],[.033,headY+.044,-.305],.014,'b6c1c8');
+  }
  }else{
  // round head inside a single, continuous round shell
  if(!tinted){
