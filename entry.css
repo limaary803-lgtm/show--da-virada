@@ -57,3 +57,11 @@
 #host-login:not([hidden]){display:grid;gap:12px}#host-login input{min-height:48px}#host-login[hidden]{display:none!important}
 
 .organizer-active:not(.obs) #director-controls{width:min(260px,calc(100% - 128px));max-height:75%;overflow:auto} #ride-stop{font-weight:700} #stop-controls:not([hidden]){display:grid;gap:6px}
+
+/* Station actions stay above the director and are never buried inside its menu. */
+#pit-dock{position:absolute;z-index:45;bottom:max(12px,env(safe-area-inset-bottom));left:10px;right:110px;max-width:350px;margin:0;padding:12px;display:grid;gap:8px;max-height:65dvh;overflow:auto;touch-action:pan-y;background:#172222f5;border:1px solid #82958a;border-radius:14px;box-shadow:0 6px 24px #0008}
+#pit-dock strong{font-size:15px}#pit-dock button{min-height:40px;font-size:12px;padding:7px 9px}#pit-dock button:disabled{opacity:.4}
+#pit-dock #stop-return{background:#d7ff72;color:#152418;font-weight:800;width:100%}#pit-dock #stop-recover{background:#25332c;color:#e0e9e5;width:100%;font-size:11px;min-height:35px}
+#pit-dock #stop-status{font-size:12px;margin:0;color:#d6e2db}#pit-dock .stop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.pit-active #director-controls,.pit-active #director-activity,.pit-active #director-show,.pit-active #ride-menu{visibility:hidden;pointer-events:none}
+@media(orientation:landscape) and (max-height:550px){#pit-dock{max-height:calc(100dvh - 70px);max-width:290px;padding:8px;gap:5px;bottom:8px}#pit-dock button{min-height:31px;font-size:11px}}

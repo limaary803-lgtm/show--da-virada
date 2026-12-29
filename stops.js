@@ -4,7 +4,7 @@ import {flatten,material,rider,outlineMaterial,visorMaterial,variants} from './f
 export const STOPS=[{id:'floripa',name:'Posto do Rolê — Beira-Mar',d:650},{id:'saojose',name:'Posto do Rolê — São José',d:5400},{id:'biguacu',name:'Posto do Rolê — Biguaçu',d:8700},{id:'governador',name:'Posto do Rolê — Governador',d:13550},{id:'porto',name:'Posto do Rolê — Porto Belo',d:22000}];
 function box(g,w,h,d,color,x,y,z){let o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color}));o.position.set(x,y,z);g.add(o);return o}
 function sign(g,scene,text,x,y,z,w,h){let cv=document.createElement('canvas');cv.width=768;cv.height=192;let c=cv.getContext('2d');c.fillStyle='#245c76';c.fillRect(0,0,768,192);c.fillStyle='#fff';c.font='bold 77px system-ui';c.textAlign='center';c.fillText(text,384,122,740);let sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),depthTest:true}));g.updateMatrixWorld(true);sp.position.copy(g.localToWorld(new T.Vector3(x,y,z)));sp.scale.set(w,h,1);scene.add(sp)}
-export function installStops(scene,sample){for(let stop of STOPS){let p=sample(stop.d),g=new T.Group();g.position.set(p.x,p.y||0,p.z);g.rotation.y=p.angle;
+export function installStops(scene,sample,stations=STOPS){for(let stop of stations){let p=sample(stop.d),g=new T.Group();g.position.set(p.x,p.y||0,p.z);g.rotation.y=p.angle;
   // All on the landward side of road; parking pad, roof canopy, pumps and storefront.
   box(g,27,.12,25,0xaca9a1,-22,.05,0);box(g,8,.09,6,0xaca9a1,-9,.03,0);
   box(g,17,.5,11,0x275b73,-18,4.2,0);box(g,17.25,.15,11.25,0xf2af39,-18,4.5,0);
