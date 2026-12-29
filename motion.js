@@ -21,7 +21,7 @@ export function createMotion(route,span,period){
  // Spatial index of all smoothed route segments, including the motorway's opposite carriageway.
  const grid=new Map(),cell=48;
  function addSegment(a,b){for(let x=Math.floor(Math.min(a[0],b[0])/cell);x<=Math.floor(Math.max(a[0],b[0])/cell);x++)for(let z=Math.floor(Math.min(a[1],b[1])/cell);z<=Math.floor(Math.max(a[1],b[1])/cell);z++){let k=x+','+z;if(!grid.has(k))grid.set(k,[]);grid.get(k).push([a,b])}}
- for(let d=0;d<len;d+=step)addSegment(xy(d),xy(d+step));
+ for(let d=-span-300;d<len;d+=step)addSegment(xy(d),xy(d+step));
  function addCarriageway(from,to,offset){let last=null;for(let d=from;d<=to+step;d+=step){let p=sample(d,1.5+offset/2.6),q=[p.x,p.z];if(last)addSegment(last,q);last=q}}
  function clear(x,z,r){for(let a=Math.floor((x-r)/cell);a<=Math.floor((x+r)/cell);a++)for(let b=Math.floor((z-r)/cell);b<=Math.floor((z+r)/cell);b++)for(let [p,q] of grid.get(a+','+b)||[]){let dx=q[0]-p[0],dz=q[1]-p[1],t=Math.max(0,Math.min(1,((x-p[0])*dx+(z-p[1])*dz)/(dx*dx+dz*dz||1)));if((x-p[0]-t*dx)**2+(z-p[1]-t*dz)**2<r*r)return false}return true}
  return {len,sample,turn,bank,toTime,toDistance,addCarriageway,clear};
