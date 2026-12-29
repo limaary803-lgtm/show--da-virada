@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {detailBike,bikeLOD,rider,material,outlineMaterial,visorMaterial} from './fabrica.js';
+import {detailBike,bikeLOD,rider,material,outlineMaterial,visorMaterial} from './fabrica.js?v=garupa3';
 export function createGarage(load){
  let renderer,scene,camera,group,seq=0,raf=0,angle=.95,drag=false,lastX=0,observer,loading,softCanvas,softGeometry,softPending=false;
  const host=document.getElementById('garage3d'),status=document.getElementById('garage-status');
