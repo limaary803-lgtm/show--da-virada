@@ -53,3 +53,5 @@
 #recording-indicator{position:absolute;left:12px;top:50px;z-index:32;display:flex;align-items:center;gap:8px;padding:7px 10px;background:#182120ed;border:1px solid #e76464;border-radius:12px;font-size:12px;color:#ff7b78;font-weight:700}#recording-indicator[hidden]{display:none}#recording-indicator button{padding:6px 9px;font-size:12px;color:white;background:#a33939;border-radius:7px}#director-record[aria-pressed="true"]{background:#a33939;color:white}#recording-status{font-size:11px;width:100%;color:#d8e6ce}
 
 .admin-login[hidden],#organizer-access[hidden]{display:none!important}
+
+#host-login:not([hidden]){display:grid;gap:12px}#host-login input{min-height:48px}#host-login[hidden]{display:none!important}
