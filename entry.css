@@ -17,3 +17,15 @@
 .ride-mode #ride-menu{right:107px;bottom:14px;width:min(350px,calc(100% - 119px))}
 @media(max-height:650px){#ride-actions button{min-height:34px;font-size:10px}#ride-actions .action-grid{gap:3px}}
 .obs #ride-actions{display:none!important}
+/* Clean, orientation-independent arena: compact title, no full-width gradient. */
+.ride-mode #view{min-height:0}
+.ride-mode .screen-top{background:none;padding:4px;top:max(6px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:60px;justify-content:flex-end}
+.ride-mode .screen-top .live{display:none}
+.ride-mode .screen-bottom{background:none;top:max(9px,env(safe-area-inset-top));bottom:auto!important;left:max(12px,env(safe-area-inset-left));right:auto!important;padding:0;max-width:calc(100% - 180px);height:auto}
+.ride-mode .screen-bottom strong{font-size:13px;letter-spacing:0;line-height:1.2}
+.ride-mode .screen-bottom small{font-size:10px;margin-top:2px;line-height:1.15}
+.ride-mode #ride-actions #action-status{max-width:72%;font-size:10px}
+#online-panel{display:grid;gap:6px;margin:10px 0;padding:10px;border:1px solid #526159;border-radius:12px}
+#online-list{max-height:180px;overflow-y:auto;display:grid;gap:4px}
+#online-list button{text-align:left;min-height:34px!important;word-break:break-word}
+@media(orientation:landscape) and (max-height:550px){.ride-mode #ride-actions{top:48px;right:max(6px,env(safe-area-inset-right));width:84px}.ride-mode #ride-actions button{min-height:29px;font-size:10px}.ride-mode #ride-menu-toggle{top:5px;min-height:34px;width:37px}.ride-mode #ride-menu{top:45px;right:95px;bottom:6px}.ride-mode .screen-bottom strong{font-size:11px}}
