@@ -16,11 +16,12 @@ export function createFormation(sample,bank,hash,span,len){
   const row=Math.floor(i/LANES),lane=i%LANES,rand=(key)=>(hash(key)%1000)/1000-.5;
   const drift=.32*rand('lane'+i)+.20*Math.sin(row*.47+lane*1.7)+.075*Math.sin(head*.023+i*.57);
   const offset=.65*Math.sin(row*.125+lane*2.399)+.20*rand('gap'+i)+.10*Math.sin(head*.018+i*.91);
-  const d=head-row*SPACING+offset+(i===guest?pace.offset:0)+advance;
+  const diff=row-Math.floor(guest/LANES), gap=i!==guest&&guest>=4? (pace.clearance||0)*4.35*(diff<=0?1:-1)*Math.max(0,1-Math.abs(diff)/24):0;
+  const d=head-row*SPACING+offset+(i===guest?pace.offset:gap)+advance;
   const curve=bank(d),natural=(lane-(LANES-1)/2)*1.24+drift;
   const maxSide=4.98-Math.min(.45,Math.abs(curve)*1.10);
-  let side=natural;if(i===guest)side=natural+((lane<LANES/2?-maxSide:maxSide)-natural)*pace.side;
-  side=clamp(side,-maxSide,maxSide);road(d,side,out);out.distance=d;out.side=side;out.bank=curve;out.angle+=.009*Math.sin(head*.045+i*.83);return out
+  let side=natural;if(i===guest)side=natural+(-5.72-natural)*pace.side;
+  side=clamp(side,i===guest?-5.72:-maxSide,maxSide);road(d,side,out);out.distance=d;out.side=side;out.bank=curve;out.angle+=.009*Math.sin(head*.045+i*.83);return out
  }
  return {road,slot,step,start,end};
 }
