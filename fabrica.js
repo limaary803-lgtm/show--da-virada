@@ -138,7 +138,7 @@ export function rider(id, low=false, opts={}){
  // A slim stripe follows the domed top rather than floating above it.
  if(design==='stripe')surface(-.095,.095,()=>.08,p=>upper(p)-.09,1.003,id==='s1000'?'2a66b7':'cf3738',4,low?4:10);
  }
- const result={body:geometry(body),head:geometry(head),visor:visorGeometry};const [y,z,lean]=[seatY,seatZ,leanAngle];for(let g of [result.body,result.head,visorGeometry].filter(Boolean)){if(g!==result.body)g.translate(0,0,closePillion?.38+Math.max(0,leanAngle-.08)*.64:passenger?.22:.11);g.translate(0,-.84,-.25);g.rotateX(-lean);g.translate(0,.84+y,.25+z)}for(let g of [...body,...head])g.dispose();cache.set(key,result);return result
+ const result={body:geometry(body),head:geometry(head),visor:visorGeometry};const [y,z,lean]=[seatY,seatZ,leanAngle];for(let g of [result.body,result.head,visorGeometry].filter(Boolean)){if(g!==result.body)g.translate(0,0,closePillion?.38+Math.max(0,leanAngle-.08)*.64+(kind==='none'?0:id==='scooter3d'?.09:.045):passenger?.22:.11);g.translate(0,-.84,-.25);g.rotateX(-lean);g.translate(0,.84+y,.25+z)}for(let g of [...body,...head])g.dispose();cache.set(key,result);return result
 }
 export const material=new T.ShaderMaterial({
  side:T.DoubleSide,vertexColors:true,uniforms:{cinemaStyle:{value:0},wheelTravel:{value:0}},
