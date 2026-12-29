@@ -18,8 +18,8 @@ const spokeModels=new Set(['titan','ybr','pop','bros','crosser','lander','tenere
 const sport=new Set(['s1000','cbr650','hayabusa']),trail=new Set(['bros','crosser','lander','xre','tenere','africa','cb500x']);
 // Heights sampled directly from the Seat meshes of all fifteen original GLB models.
 // [pilot seat upper surface, pillion upper surface, modest riding lean].
-const seats={africa:[.964,.945,.035],biz:[.829,.798,0],bros:[.899,.875,.015],cb300:[.880,.872,.045],cb500x:[.894,.872,.035],cbr650:[.880,.916,.12],cf400:[.870,.862,.075],crosser:[.929,.906,.015],lander:[.949,.927,.015],pop:[.819,.789,0],s1000:[.900,.936,.15],tenere:[.994,.974,.02],titan:[.864,.838,.01],xre:[.934,.912,.02],ybr:[.829,.800,0],moped:[1.08,1.08,.02],touring3d:[.95,.94,.03],sport3d:[.94,.98,.13],cross3d:[.98,.96,.02],scooter3d:[.99,.97,.00],cg125:[.829,.80,.01],hayabusa:[.90,.936,.16],delivery:[.864,.838,.01]};
-export function seatedPose(id,pillion=false){const [pilot,back,lean]=seats[id]||seats.titan;const surface=pillion?back:pilot;return {surface,hipY:surface+.095,hipZ:pillion?(id==='moped'?.91:id==='scooter3d'?.79:.83):.25,lean:pillion?-.10:lean}}
+const seats={africa:[.964,.945,.035],biz:[.829,.798,0],bros:[.899,.875,.015],cb300:[.880,.872,.045],cb500x:[.894,.872,.035],cbr650:[.880,.916,.12],cf400:[.870,.862,.075],crosser:[.929,.906,.015],lander:[.949,.927,.015],pop:[.819,.789,0],s1000:[.900,.936,.15],tenere:[.994,.974,.02],titan:[.864,.838,.01],xre:[.934,.912,.02],ybr:[.829,.800,0],moped:[1.08,1.18,.02],touring3d:[.95,.98,.03],sport3d:[.94,1.10,.13],cross3d:[.98,1.07,.02],scooter3d:[.99,1.10,.00],cg125:[.829,.80,.01],hayabusa:[.90,.936,.16],delivery:[.864,.838,.01]};
+export function seatedPose(id,pillion=false){const [pilot,back,lean]=seats[id]||seats.titan;const surface=pillion?back:pilot;return {surface,hipY:surface+.095,hipZ:pillion?({moped:.81,scooter3d:.66,sport3d:.75,touring3d:.70,cross3d:.77}[id]??.83):.25,lean:pillion?-.10:lean}}
 export function nameplateHeight(id,opts={}){const a=seatedPose(id);return Math.max(2.24,a.hipY+1.28)}
 
 
@@ -33,13 +33,13 @@ export function rider(id, low=false, opts={}){
  const kind=opts.helmet||'auto',gender=opts.gender||'male',passenger=opts.passenger===true,color=opts.color||'',look=opts.appearance||{},prefix=passenger?'passenger_':'',pick=k=>look[prefix+k],key=[id,low,kind,gender,passenger,color,!!opts.wave,JSON.stringify(look)].join(':');if(cache.has(key))return cache.get(key);
  const [,skin,baseShirt,basePants,hair,helmet]=variants[id]||defaultV;const safe=(x,d)=>/^[0-9a-f]{6}$/.test(x||'')?x:d,shirt=safe(pick('top_color'),passenger?(gender==='female'?'ad536b':'d17635'):baseShirt),bottom=pick('bottom')||(passenger&&gender==='female'?'legging':'jeans'),pants=bottom==='legging'?'20242c':bottom==='short'?'303842':basePants,top=pick('top')||'jacket',shoe=pick('shoes')==='boots'?'17191d':'303743',design=pick('helmet_design')||['stripe','solid','bolt'][Object.keys(variants).indexOf(id)%3];
  const body=[],head=[];let a=body,visorGeometry=null;
- const fitted=seatedPose(id,passenger),closePillion=passenger&&gender==='female',seatY=fitted.hipY-.84,seatZ=fitted.hipZ-.25-(closePillion?.045:0),leanAngle=closePillion?Math.max(.08,seatedPose(id).lean+.065):fitted.lean;
+ const fitted=seatedPose(id,passenger),closePillion=passenger&&gender==='female',seatY=fitted.hipY-.84,seatZ=fitted.hipZ-.25,leanAngle=passenger?Math.max(.015,seatedPose(id).lean*.25):fitted.lean,neckZ=passenger?.22:.13,headZ=neckZ-.015;
  // Fit palms and boots to the actual grip and footrest after the riding-pose transform.
  const local=(v)=>{let q=new T.Vector3(...v);q.sub(new T.Vector3(0,.84+seatY,.25+seatZ));q.applyAxisAngle(new T.Vector3(1,0,0),leanAngle);q.add(new T.Vector3(0,.84,.25));return q.toArray()};
  function ball(x,y,z,rx,ry,rz,c,hemi=false){const g=new T.SphereGeometry(1,low?10:16,low?6:10,0,Math.PI*2,0,hemi?Math.PI/2:Math.PI);g.scale(rx,ry,rz);g.translate(x,y,z);a.push(colored(g,rgb(c)))}
  function box(x,y,z,sx,sy,sz,c){let g=new T.BoxGeometry(sx,sy,sz);g.translate(x,y,z);a.push(colored(g,rgb(c)))}
  function limb(x,y,r,c){let aa=new T.Vector3(...x),bb=new T.Vector3(...y),v=bb.clone().sub(aa),g=new T.CylinderGeometry(r,r,v.length(),low?7:10);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()));g.translate(...aa.add(bb).multiplyScalar(.5).toArray());a.push(colored(g,rgb(c)))}
- ball(0,.84,.25,.169,.103,.145,pants);ball(0,1.075,closePillion?.07:.17,gender==='female'?.205:.225,.242,.145,shirt);ball(0,1.285,closePillion?.095:.13,.10,.10,.10,skin);
+ ball(0,.84,.25,closePillion?.145:.169,.103,closePillion?.13:.145,pants);ball(0,1.075,closePillion?.12:.17,gender==='female'?.205:.225,.242,.145,shirt);ball(0,1.285,neckZ,.10,.13,.10,skin);
  // Solid colored upper body with contrasting cuffs, matching the approved videos.
  for(let s of [-1,1]){
  let sh=[s*.205,1.20,closePillion?.035:.13],el=closePillion?[s*.31,1.025,-.17]:[s*.285,1.025,-.105],ha=local(passenger?[s*(closePillion?.22:.18),seatedPose(id).hipY+(closePillion?.26:.22),closePillion?.14:.27]:gripTarget(id,s));
@@ -138,7 +138,7 @@ export function rider(id, low=false, opts={}){
  // A slim stripe follows the domed top rather than floating above it.
  if(design==='stripe')surface(-.095,.095,()=>.08,p=>upper(p)-.09,1.003,id==='s1000'?'2a66b7':'cf3738',4,low?4:10);
  }
- const result={body:geometry(body),head:geometry(head),visor:visorGeometry};const [y,z,lean]=[seatY,seatZ,leanAngle];for(let g of [result.body,result.head,visorGeometry].filter(Boolean)){if(g!==result.body)g.translate(0,0,closePillion?.38+Math.max(0,leanAngle-.08)*.64+(kind==='none'?0:id==='scooter3d'?.09:.045):passenger?.22:.11);g.translate(0,-.84,-.25);g.rotateX(-lean);g.translate(0,.84+y,.25+z)}for(let g of [...body,...head])g.dispose();cache.set(key,result);return result
+ const result={body:geometry(body),head:geometry(head),visor:visorGeometry};const [y,z,lean]=[seatY,seatZ,leanAngle];for(let g of [result.body,result.head,visorGeometry].filter(Boolean)){if(g!==result.body)g.translate(0,0,headZ);g.translate(0,-.84,-.25);g.rotateX(-lean);g.translate(0,.84+y,.25+z)}for(let g of [...body,...head])g.dispose();cache.set(key,result);return result
 }
 export const material=new T.ShaderMaterial({
  side:T.DoubleSide,vertexColors:true,uniforms:{cinemaStyle:{value:0},wheelTravel:{value:0}},
