@@ -19,7 +19,7 @@ const sport=new Set(['s1000','cbr650','hayabusa']),trail=new Set(['bros','crosse
 // Heights sampled directly from the Seat meshes of all fifteen original GLB models.
 // [pilot seat upper surface, pillion upper surface, modest riding lean].
 const seats={africa:[.964,.945,.035],biz:[.829,.798,0],bros:[.899,.875,.015],cb300:[.880,.872,.045],cb500x:[.894,.872,.035],cbr650:[.880,.916,.12],cf400:[.870,.862,.075],crosser:[.929,.906,.015],lander:[.949,.927,.015],pop:[.819,.789,0],s1000:[.900,.936,.15],tenere:[.994,.974,.02],titan:[.864,.838,.01],xre:[.934,.912,.02],ybr:[.829,.800,0],moped:[1.08,1.08,.02],touring3d:[.95,.94,.03],sport3d:[.94,.98,.13],cross3d:[.98,.96,.02],scooter3d:[.99,.97,.00],cg125:[.829,.80,.01],hayabusa:[.90,.936,.16],delivery:[.864,.838,.01]};
-export function seatedPose(id,pillion=false){const [pilot,back,lean]=seats[id]||seats.titan;const surface=pillion?back:pilot;return {surface,hipY:surface+.095,hipZ:pillion?.62:.25,lean:pillion?-.10:lean}}
+export function seatedPose(id,pillion=false){const [pilot,back,lean]=seats[id]||seats.titan;const surface=pillion?back:pilot;return {surface,hipY:surface+.095,hipZ:pillion?(id==='moped'?.91:id==='scooter3d'?.79:.83):.25,lean:pillion?-.10:lean}}
 export function nameplateHeight(id,opts={}){const a=seatedPose(id);return Math.max(2.24,a.hipY+1.28)}
 
 
@@ -45,7 +45,7 @@ export function rider(id, low=false, opts={}){
  let sh=[s*.205,1.20,.13],el=[s*.285,1.025,-.105],ha=local(passenger?[s*.18,seatedPose(id).hipY+.22,.27]:gripTarget(id,s));
  if(opts.wave&&!passenger&&s===-1){el=[-.39,1.32,.075];ha=[-.48,1.57,.02]}
  ball(...sh,.107,.112,.103,shirt);limb(sh,el,.081,shirt);ball(...el,.081,.079,.079,shirt);limb(el,ha,.072,top==='tee'?skin:shirt);ball(...ha,.071,.067,.066,skin);if(top!=='tee')limb(el,el.map((v,i)=>v+(ha[i]-v)*.24),.078,shirt);
- let hip=[s*.115,.85,.25],knee=[s*.22,.61,-.09],ank=local(passenger?[s*.22,.51,.46]:[s*.225,.43,.105]);
+ let hip=[s*.115,.85,.25],knee=passenger&&id==='scooter3d'?[s*.38,.63,.07]:[s*.22,.61,-.09],ank=local(passenger?(id==='scooter3d'?[s*.44,.42,.43]:id==='moped'?[s*.26,.51,.69]:[s*.28,.51,.56]):[s*.225,.43,.105]);
  if(bottom==='short'){let mid=hip.map((v,i)=>v+(knee[i]-v)*.58);limb(hip,mid,.094,pants);limb(mid,knee,.079,skin);ball(...knee,.083,.080,.077,skin);limb(knee,ank,.065,skin)}else{limb(hip,knee,bottom==='legging'?.080:.094,pants);ball(...knee,.086,.086,.08,pants);limb(knee,ank,.071,pants)}ball(ank[0],ank[1]-.035,ank[2]-.045,.092,.064,.13,shoe);box(ank[0],ank[1]-.082,ank[2]-.045,.15,.027,.22,pick('shoes')==='boots'?'22252b':'f6f2e9')
  }
  if(top==='hoodie')ball(0,1.23,.275,.142,.137,.10,shirt);if(top==='jacket'){box(0,1.08,.016,.018,.28,.022,'33373b');ball(0,1.24,.12,.12,.045,.11,shirt)}
@@ -387,7 +387,7 @@ function importedAssembly(id,paint,tier=0){
  const base=importedBody(id,paint,tier),parts=[base],axles=importedAxles[id];const [rear,front]=axles;
  function tube(a,b,r,c){let A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),g=new T.CylinderGeometry(r,r,d.length(),tier===2?5:10);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()));g.translate(...A.add(B).multiplyScalar(.5).toArray());parts.push(colored(g,rgb(c)));g.dispose()}
  for(let side of [-1,1]){let x=side*(front[2]+.025);tube([x,front[0],front[1]],[x,Math.min(1.13,front[0]+.64),front[1]+.23],id==='moped'?.022:.037,id==='moped'?'30363d':'9aa6ae');tube([side*(rear[2]+.025),rear[0],rear[1]],[side*.115,rear[0]+.13,.10],id==='moped'?.018:.032,'424950')}
- if(id==='moped')tube([0,.97,-.58],[0,1.52,-.72],.023,'333b42');
+ if(id==='moped'){for(let side of [-1,1])tube([0,1.13,-.53],[side*.319,1.34,-.41],.021,'363c43');let seat=new T.BoxGeometry(.30,.13,1.02);seat.translate(0,1.065,.49);parts.push(colored(seat,rgb('242a30')));seat.dispose();let top=new T.SphereGeometry(1,16,8);top.scale(.16,.055,.52);top.translate(0,1.13,.49);parts.push(colored(top,rgb('353d46')));top.dispose();}
  if(id==='scooter3d'){let lamp=new T.SphereGeometry(1,14,8);lamp.scale(.115,.085,.032);lamp.translate(0,1.22,-.727);parts.push(colored(lamp,rgb('f8edc2')));lamp.dispose();let seat=new T.SphereGeometry(1,16,8);seat.scale(.19,.065,.28);seat.translate(0,1.025,.36);parts.push(colored(seat,rgb('303235')));seat.dispose()}
  const body=geometry(parts);parts.forEach(x=>x.dispose());
  return {body,parts:axles.map(([y,z,w])=>({g:cleanWheel(y,w,id,tier),pivot:new T.Vector3(0,y,z),radius:y}))}
@@ -468,3 +468,13 @@ varying vec3 p;
 void main(){vec4 w=modelMatrix*vec4(position+normal*.0085,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`
 varying vec3 p;uniform float cinemaStyle;
 void main(){float d=length(cameraPosition-p);float fog=smoothstep(70.,135.,d);gl_FragColor=vec4(mix(mix(vec3(.095,.11,.13),vec3(.12,.085,.07),cinemaStyle),mix(vec3(.63,.77,.90),vec3(.91,.68,.52),cinemaStyle),min(.88,fog)),1.);}`});
+
+export function cockpit(id){
+ const g=new T.Group(), [y,z]=steeringPos[id]||steeringPos.titan;
+ const mat=(color)=>new T.MeshStandardMaterial({color,roughness:.48,metalness:.12});
+ const part=(geo,color,x,y,z)=>{const m=new T.Mesh(geo,mat(color));m.position.set(x,y,z);g.add(m);return m};
+ const plate=part(new T.BoxGeometry(.31,.045,.18),0x20252b,0,y+.045,z-.12);plate.rotation.x=.10;
+ const cv=document.createElement('canvas');cv.width=256;cv.height=128;const ctx=cv.getContext('2d');const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;const display=new T.Mesh(new T.PlaneGeometry(.267,.143),new T.MeshBasicMaterial({map:tex}));display.rotation.x=-Math.PI/2+.10;display.position.set(0,y+.070,z-.12);g.add(display);
+ for(const sign of [-1,1]){const bar=part(new T.CylinderGeometry(.015,.015,.40,8),0x4c5661,sign*.18,y+.045,z+.12);bar.rotation.z=Math.PI/2;part(new T.BoxGeometry(.13,.042,.08),0x20242b,sign*.32,y+.07,z+.14)}
+ g.userData.update=(km)=>{ctx.fillStyle='#131c29';ctx.fillRect(0,0,256,128);ctx.strokeStyle='#63a8cd';ctx.strokeRect(4,4,248,120);ctx.fillStyle='#e8faff';ctx.font='bold 55px sans-serif';ctx.textAlign='center';ctx.fillText(String(Math.round(km)),128,70);ctx.font='24px sans-serif';ctx.fillText('km/h',128,103);tex.needsUpdate=true};g.userData.update(45);g.visible=false;return g
+}
