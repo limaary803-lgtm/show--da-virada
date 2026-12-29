@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {flatten,material,rider,outlineMaterial,visorMaterial,variants} from './fabrica.js';
+import {flatten,material,rider,outlineMaterial,visorMaterial,variants} from './fabrica.js?v=force2a';
 // Fictional convenience stations placed along the represented route, not real businesses.
 export const STOPS=[{id:'floripa',name:'Posto do Rolê — Beira-Mar',d:650},{id:'saojose',name:'Posto do Rolê — São José',d:5400},{id:'biguacu',name:'Posto do Rolê — Biguaçu',d:8700},{id:'governador',name:'Posto do Rolê — Governador',d:13550},{id:'porto',name:'Posto do Rolê — Porto Belo',d:22000}];
 function box(g,w,h,d,color,x,y,z){let o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color}));o.position.set(x,y,z);g.add(o);return o}

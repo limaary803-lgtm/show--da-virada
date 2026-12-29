@@ -1,5 +1,6 @@
 // Port of the supplied Fabrica-Role-3D-Projeto render.py (rider, variants, palette).
 import * as T from 'three';
+import {force2Color} from './force2-paint.js';
 import {isImported,importedGeometry,importedAxles,importedBody} from './mesh-catalog.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export const variants = {
@@ -55,6 +56,7 @@ export function rider(id, low=false, opts={}){
  const headY=1.56,hz=.015,helmetColor=/^[0-9a-f]{6}$/.test(color)?color:hair;
  const jet=kind==='sanmarino'||(kind==='auto'&&['biz','ybr'].includes(id));
  const cross=['tcross','competicao'].includes(kind)||(kind==='auto'&&['bros','crosser','lander','xre','tenere'].includes(id));
+ const force2=kind==='force2';
  const tinted=kind==='norisk'||(kind==='auto'&&['s1000','cf400','cb500x'].includes(id));
  const RX=.326,RY=.334,RZ=.337,span=1.29;
  const aperture=p=>{let q=Math.min(1,Math.abs(p)/span);return Math.pow(Math.max(0,1-q**8),.52)};
@@ -71,8 +73,8 @@ export function rider(id, low=false, opts={}){
   return [x,y,hz-RZ*r*si*co-chin+rearShell]
  }
  function surface(p0,p1,top,bottom,r,c,nu=low?20:32,nv=low?7:12){
-  const verts=[],idx=[];for(let i=0;i<=nu;i++){let p=p0+(p1-p0)*i/nu;for(let j=0;j<=nv;j++){const t=top(p)+(bottom(p)-top(p))*j/nv;verts.push(...point(p,t,r))}if(i)for(let j=0;j<nv;j++){let a=(i-1)*(nv+1)+j,b=i*(nv+1)+j;idx.push(a,b,a+1,a+1,b,b+1)}}
-  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();if(c==='clear'){visorGeometry=g;return}head.push(colored(g,rgb(c)));g.dispose()
+  const verts=[],idx=[],paint=[];const custom=c==='force2paint';if(custom){nu=low?20:72;nv=low?8:32}for(let i=0;i<=nu;i++){let p=p0+(p1-p0)*i/nu;for(let j=0;j<=nv;j++){const t=top(p)+(bottom(p)-top(p))*j/nv;verts.push(...point(p,t,r));if(custom){const gray=force2Color(p,t);paint.push(gray,gray,gray)}}if(i)for(let j=0;j<nv;j++){let a=(i-1)*(nv+1)+j,b=i*(nv+1)+j;idx.push(a,b,a+1,a+1,b,b+1)}}
+  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();if(c==='clear'){visorGeometry=g;return}if(custom){g.setAttribute('color',new T.Float32BufferAttribute(paint,3));head.push(g.toNonIndexed())}else head.push(colored(g,rgb(c)));g.dispose()
  }
  if(kind==='integral3d'){head.push(importedGeometry('integral3d',helmetColor,low?2:0))}else if(kind==='none'){
   ball(0,headY-.02,-.025,.262,.276,.258,skin);
@@ -113,8 +115,8 @@ export function rider(id, low=false, opts={}){
   }
   ball(0,headY-.043,-.302,.022,.026,.020,skin);ball(0,headY-.094,-.281,.033,.009,.008,'51362c');if(jet){ball(0,headY-.105,-.258,.039,.012,.012,'633b30');ball(0,headY-.174,-.05,.088,.10,.078,skin)}
  }else{ball(0,headY,-.015,.235,.255,.235,skin)}
- surface(-Math.PI,Math.PI,()=>0,upper,1,helmetColor);
- surface(-Math.PI,Math.PI,lower,()=>Math.PI,1,helmetColor);
+ surface(-Math.PI,Math.PI,()=>0,upper,1,force2?'force2paint':helmetColor);
+ surface(-Math.PI,Math.PI,lower,()=>Math.PI,1,force2?'force2paint':helmetColor);
  // thin integrated dark cheek padding and brow lip follows the shell, not a separate box.
  surface(-span,span,p=>upper(p)-.065*aperture(p),p=>upper(p)+.095*aperture(p),1.009,'272b31',low?9:22,low?2:3);
  if(!jet)surface(-span,span,p=>lower(p)-.055*aperture(p),p=>lower(p)+.085*aperture(p),1.009,'252a2f',low?9:22,low?2:3);
@@ -135,7 +137,7 @@ export function rider(id, low=false, opts={}){
  // Integrated side pivots and chin vent, small curved details.
  for(let side of [-1,1]){
   ball(side*.319,headY+.015,-.027,.020,.041,.041,'20252b');ball(side*.334,headY+.015,-.027,.009,.023,.023,'e54c39');
-  if(!jet)ball(side*.26,headY-.067,-.074,.013,.017,.039,helmetColor);
+  if(!jet)ball(side*.26,headY-.067,-.074,.013,.017,.039,force2?'34383e':helmetColor);
  }
  if(!jet){
   let z=cross?-(kind==='competicao'?.433:.405):-.37;
@@ -143,7 +145,7 @@ export function rider(id, low=false, opts={}){
   for(let i of [-1,0,1])ball(i*.037,headY-.145,z-.011,.012,.013,.006,'171c22')
  }
  // Painted swept side graphics conform to the shell: dark, red and white stripes.
- if(design!=='solid')for(let side of [-1,1]){
+ if(!force2&&design!=='solid')for(let side of [-1,1]){
   let A=side>0?1.18:-2.63,B=side>0?2.63:-1.18;
   function stripe(p){const t=(Math.abs(p)-1.18)/1.45;return design==='bolt'?.84+.54*t+.09*Math.sin(t*13):.95+.38*t-.12*t*t}
   function spread(p){let t=(Math.abs(p)-1.18)/1.45;return Math.max(0,Math.sin(Math.PI*t))**.62}
@@ -154,7 +156,7 @@ export function rider(id, low=false, opts={}){
  // Molded lower-shell rim and rear contour as on a real helmet.
  surface(-Math.PI,-span,()=>2.34,()=>2.48,1.009,'343b41',low?5:12,2);surface(span,Math.PI,()=>2.34,()=>2.48,1.009,'343b41',low?5:12,2);if(!jet)surface(-span,span,p=>Math.max(lower(p),2.32),()=>2.45,1.009,'343b41',low?8:18,2);
  // A slim stripe follows the domed top rather than floating above it.
- if(design==='stripe')surface(-.095,.095,()=>.08,p=>upper(p)-.09,1.003,id==='s1000'?'2a66b7':'cf3738',4,low?4:10);
+ if(!force2&&design==='stripe')surface(-.095,.095,()=>.08,p=>upper(p)-.09,1.003,id==='s1000'?'2a66b7':'cf3738',4,low?4:10);
  }
  const result={body:geometry(body),head:geometry(head),visor:visorGeometry};const [y,z,lean]=[seatY,seatZ,leanAngle];for(let g of [result.body,result.head,visorGeometry].filter(Boolean)){if(g!==result.body)g.translate(0,0,headZ);g.translate(0,-.84,-.25);g.rotateX(-lean);g.translate(0,.84+y,.25+z)}for(let g of [...body,...head])g.dispose();cache.set(key,result);return result
 }
