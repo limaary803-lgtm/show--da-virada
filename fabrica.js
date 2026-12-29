@@ -164,11 +164,18 @@ export const material=new T.ShaderMaterial({
  varying vec3 p,n,c;
  #ifdef USE_INSTANCING
  attribute vec3 wheelSpin;
+ #ifdef USE_INSTANCING
+ attribute float burnoutTravel;
+ #endif
  uniform float wheelTravel;
  #endif
  void main(){vec4 w=vec4(position,1.);vec3 N=normal;
  #ifdef USE_INSTANCING
- if(wheelSpin.z>0.001){float a=-wheelTravel/wheelSpin.z;float co=cos(a),si=sin(a);vec2 v=w.yz-wheelSpin.xy;w.yz=vec2(co*v.x-si*v.y,si*v.x+co*v.y)+wheelSpin.xy;N.yz=vec2(co*N.y-si*N.z,si*N.y+co*N.z);}
+ if(abs(wheelSpin.z)>0.001){float travel=wheelTravel;
+ #ifdef USE_INSTANCING
+ if(wheelSpin.z<0.0)travel+=burnoutTravel;
+ #endif
+ float a=-travel/abs(wheelSpin.z);float co=cos(a),si=sin(a);vec2 v=w.yz-wheelSpin.xy;w.yz=vec2(co*v.x-si*v.y,si*v.x+co*v.y)+wheelSpin.xy;N.yz=vec2(co*N.y-si*N.z,si*N.y+co*N.z);}
  w=instanceMatrix*w;N=mat3(instanceMatrix)*N;
  #endif
  w=modelMatrix*w;p=w.xyz;n=normalize(mat3(modelMatrix)*N);c=color;gl_Position=projectionMatrix*viewMatrix*w;}`,
@@ -182,7 +189,7 @@ export const material=new T.ShaderMaterial({
  lit=mix(lit,golden,cinemaStyle);
  vec3 rgb=pow(max(lit,0.),vec3(.455));float edge=abs(dot(N,normalize(cameraPosition-p)));rgb*=mix(mix(.24,.48,cinemaStyle),1.,smoothstep(.052,.17,edge));float dist=length(cameraPosition-p);float fog=smoothstep(mix(70.,44.,cinemaStyle),mix(135.,135.,cinemaStyle),dist);gl_FragColor=vec4(mix(rgb,mix(vec3(.63,.77,.90),vec3(.91,.68,.52),cinemaStyle),min(.88,fog)),1.);}`
 });
-material.defaultAttributeValues.wheelSpin=[0,0,0];
+material.defaultAttributeValues.wheelSpin=[0,0,0];material.defaultAttributeValues.burnoutTravel=[0];
 // Flatten the actual source GLB, retaining the individual meshes' material colors.
 export function flatten(root,paint=null,filter=()=>true,ground=true,model=null){
  root.updateMatrixWorld(true);const parts=[];
@@ -414,7 +421,7 @@ function importedAssembly(id,paint,tier=0){
  const body=geometry(parts);parts.forEach(x=>x.dispose());
  return {body,parts:axles.map(([y,z,w])=>({g:cleanWheel(y,w,id,tier),pivot:new T.Vector3(0,y,z),radius:y}))}
 }
-function withSpin(g,pivot=null,radius=0){const count=g.attributes.position.count,arr=new Float32Array(count*3);if(pivot)for(let i=0;i<count;i++){arr[i*3]=pivot.y;arr[i*3+1]=pivot.z;arr[i*3+2]=radius}g.setAttribute('wheelSpin',new T.BufferAttribute(arr,3));return g}
+function withSpin(g,pivot=null,radius=0){const count=g.attributes.position.count,arr=new Float32Array(count*3);if(pivot)for(let i=0;i<count;i++){arr[i*3]=pivot.y;arr[i*3+1]=pivot.z;arr[i*3+2]=pivot.z>0?-radius:radius}g.setAttribute('wheelSpin',new T.BufferAttribute(arr,3));return g}
 function bikeBase(root,id,wheelsIncluded,trim=0,paint){
  if(isImported(id)){const a=importedAssembly(id,paint,0);if(!wheelsIncluded){a.parts.forEach(w=>w.g.dispose());return a.body}const p=[a.body,...a.parts.map(w=>w.g.translate(w.pivot.x,w.pivot.y,w.pivot.z))];const g=geometry(p);p.forEach(w=>w.dispose());return g}
  const wheelNodes=['RearWheel','FrontWheel'].map(n=>root.getObjectByName(n)).filter(Boolean);
