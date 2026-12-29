@@ -16,9 +16,14 @@ export function createFormation(sample,bank,hash,span,len){
   const row=Math.floor(i/LANES),lane=i%LANES,rand=(key)=>(hash(key)%1000)/1000-.5;
   const drift=.32*rand('lane'+i)+.20*Math.sin(row*.47+lane*1.7)+.075*Math.sin(head*.023+i*.57);
   const offset=.65*Math.sin(row*.125+lane*2.399)+.20*rand('gap'+i)+.10*Math.sin(head*.018+i*.91);
-  const diff=row-Math.floor(guest/LANES), gap=i!==guest&&guest>=4? (pace.clearance||0)*4.35*(diff<=0?1:-1)*Math.max(0,1-Math.abs(diff)/24):0;
-  const d=head-row*SPACING+offset+(i===guest?pace.offset:gap)+advance;
-  const curve=bank(d),natural=(lane-(LANES-1)/2)*1.24+drift;
+  const leader=i<4,guestLeader=guest>=0&&guest<4;
+  const diff=row-Math.floor(guest/LANES);
+  // A distinct four-bike lead group, two motorcycle lengths ahead of the convoy.
+  // A leader who reduces opens the same temporary zipper gap among the other three.
+  const gap=i===guest||guest<0?0:leader?(guestLeader?(pace.clearance||0)*4.35:0):guestLeader?0:(pace.clearance||0)*4.35*(diff<=0?1:-1)*Math.max(0,1-Math.abs(diff)/24);
+  const lead=leader?5.60:0;
+  const d=head-row*SPACING+lead+(leader?offset*.24:offset)+(i===guest?pace.offset:gap)+advance;
+  const curve=bank(d),natural=leader?(lane-1.5)*1.75+drift*.30:(lane-(LANES-1)/2)*1.24+drift;
   const maxSide=4.98-Math.min(.45,Math.abs(curve)*1.10);
   let side=natural;if(i===guest)side=natural+(-5.72-natural)*pace.side;
   side=clamp(side,i===guest?-5.72:-maxSide,maxSide);road(d,side,out);out.distance=d;out.side=side;out.bank=curve;out.angle+=.009*Math.sin(head*.045+i*.83);return out
