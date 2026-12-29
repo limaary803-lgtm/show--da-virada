@@ -38,11 +38,11 @@ export function installLandmarks(scene,sample,L,MARKS,roadRibbon,clear=()=>true)
  // Water around the central crossing and the seafront.
  let water=at(sample,L.bridgeCenter,-(sample(L.bridgeCenter).y||0));box(water,720,.075,300,0x4387a9,0,-.09,0);add(scene,water);
  // Beira-Mar promenade, continuous seawall, bicycle path and buildings inland.
- roadRibbon(-120,L.bridgeStart-125,260,0x489ab8,-.08,145,false);
- roadRibbon(-120,L.bridgeStart-125,4.4,0xd8d2c3,.018,10,false);
- roadRibbon(-120,L.bridgeStart-125,2.8,0xc66b54,.022,12.8,false);
- roadRibbon(-120,L.bridgeStart-125,.20,0xe9e1d7,.035,14.1,false);
- for(let d=20;d<L.bridgeStart-120;d+=75){let g=at(sample,d);if(safe(g,10,0,8))palms(g,10,0);if(safe(g,10,-14,8))palms(g,10,-14);for(let n=0;n<2;n++){let x=-(24+n*20),z=n?-11:0;if(safe(g,x,z,17+n*2))tower(g,x,z,12+((d*7+n*9)%17),9+n*3,10,0xd9d4cb)}add(scene,g)}
+ roadRibbon(-3500,L.bridgeStart-125,260,0x489ab8,-.08,145,false);
+ roadRibbon(-3500,L.bridgeStart-125,4.4,0xd8d2c3,.018,10,false);
+ roadRibbon(-3500,L.bridgeStart-125,2.8,0xc66b54,.022,12.8,false);
+ roadRibbon(-3500,L.bridgeStart-125,.20,0xe9e1d7,.035,14.1,false);
+ for(let d=-3450;d<L.bridgeStart-120;d+=105){let g=at(sample,d);if(safe(g,10,0,8))palms(g,10,0);if(safe(g,10,-14,8))palms(g,10,-14);for(let n=0;n<2;n++){let x=-(24+n*20),z=n?-11:0;if(safe(g,x,z,17+n*2))tower(g,x,z,12+((Math.abs(d)*7+n*9)%17),9+n*3,10,0xd9d4cb)}add(scene,g)}
  // Via Expressa / main northbound interchange: wide concrete overpass and guide signs.
  const via=MARKS.find(m=>m.kind==='via').distance;let v=at(sample,via+125);
  box(v,45,.65,8,0x919a99,0,5.6,0);for(let s of [-1,1]){box(v,1.4,5.2,1.4,0xb1b1ac,s*10,2.6,0);box(v,1.3,5.2,1.3,0xb1b1ac,s*18,2.6,0)}
