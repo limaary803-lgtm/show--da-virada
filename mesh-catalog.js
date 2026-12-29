@@ -11,6 +11,7 @@ const srgb=Array.from({length:256},(_,i)=>{let s=i/255;return s<=.04045?s/12.92:
 export function importedGeometry(id,paint,tier=0){
  const [p,c,ix]=packs.get(id)[tier];const pos=new Float32Array(p.length),color=new Float32Array(c.length),tint=paint?new T.Color('#'+paint):null;
  for(let i=0;i<p.length;i+=3){pos[i]=p[i]/1000;pos[i+1]=p[i+1]/1000;pos[i+2]=p[i+2]/1000;const r=c[i],g=c[i+1],b=c[i+2],sat=Math.max(r,g,b)-Math.min(r,g,b);const recolor=tint&&(id==='integral3d'?r<120&&g<120&&b<120&&sat<20&&pos[i+1]>1.50:sat>45&&pos[i+1]>.58);color[i]=recolor?tint.r:srgb[r];color[i+1]=recolor?tint.g:srgb[g];color[i+2]=recolor?tint.b:srgb[b]}
+ if(id==='integral3d'){const shell=new T.Color('#'+(paint||'252a30')),visor=new T.Color('#172b40');for(let i=0;i<pos.length;i+=3){const x=pos[i],y=pos[i+1],z=pos[i+2];const dim=(c[i]+c[i+1]+c[i+2])/3;const t=z<-.095&&y>1.43&&y<1.74&&dim<102?visor:shell; color[i]=t.r;color[i+1]=t.g;color[i+2]=t.b}}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(color,3));geo.setIndex(new T.BufferAttribute(ix,1));geo.computeVertexNormals();const out=geo.toNonIndexed();geo.dispose();return out;
 }
 // Axles measured on the original imported meshes (metres), from side projection.
@@ -33,7 +34,7 @@ export function importedBody(id,paint,tier=0){
   if(importedAxles[id].some(([cy,cz,w])=>Math.abs(x)<w+.075&&Math.hypot(y-cy,z-cz)<cy*1.02))continue;
   const max=Math.max(r,g,b),min=Math.min(r,g,b),sat=max-min,lum=(r+g+b)/3;let t;
   if(id==='scooter3d')t=y>.96&&z>.08?black:(y>.58&&z<-.60&&lum>.35?white:bodyPaint);
-  else if(id==='moped')t=lum<.075?black:lum>.24?metal:charcoal;
+  else if(id==='moped')t=lum<.035?black:lum>.24?metal:(paint&&y>.5?bodyPaint:charcoal);
   else if(y>.72&&z<-.55&&sat<.10&&lum>.07)t=glass;
   else if(lum<.035)t=black;
   else if(sat>.065&&max===r&&g>b&&g>.08&&y<.67)t=gold;
