@@ -1,7 +1,7 @@
 // Persistent rehearsal state with Realtime updates and an HTTP fallback.
 export function createLive(client,token,{onState,onChat,onStatus}){
  let stopped=false,connected=false,busy=false,pending=null,lastSent=0,pollBusy=false,lastPoll=0;
- async function rpc(op,args){const {data,error}=await client.rpc('role_ride_live_v1',{op,args:{...args,token}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Conexão indisponível');return data}
+ async function rpc(op,args){const {data,error}=await client.rpc(args.action==='pit'?'role_pit_state_v2':'role_ride_live_v1',args.action==='pit'?{args:{token,distance:args.offset_m,lateral:args.side}}:{op,args:{...args,token}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Conexão indisponível');return data}
  async function flush(){if(stopped||busy||!pending)return;busy=true;const data=pending;pending=null;try{await rpc('state',data)}catch(e){console.warn('Manobra online',e)}finally{busy=false;lastSent=Date.now()}}
  const sendState=data=>{if(stopped||!token)return;pending=data;if(Date.now()-lastSent>=400)void flush()};
  async function sendChat(message){if(!token)throw Error('Entre para conversar.');const data=await rpc('chat',{message});if(!stopped)onChat(data.row)}

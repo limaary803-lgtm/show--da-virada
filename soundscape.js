@@ -3,10 +3,10 @@ const small=id=>['pop','biz','ybr','titan','bros','crosser','cg125','delivery','
 const large=id=>['s1000','cbr650','cf400','cb500x','africa','hayabusa','sport3d','touring3d'].includes(id);
 const type=id=>large(id)?'hornet-rev':small(id)?'titan-rev':'titan-boca';
 export function createMotoAudio(){
- let ctx,master,tunnelWet,tunnelLevel=0,ambient,ambientLevel,enabled=false,loading,clips={},action,analyser,meters,lastKind='',serial=0;
+ let ctx,master,recording,tunnelWet,tunnelLevel=0,ambient,ambientLevel,enabled=false,loading,clips={},action,analyser,meters,lastKind='',serial=0;
  async function start(){
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
-  if(!ctx){ctx=new AC();master=ctx.createGain();master.gain.value=.78;const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-3;limiter.ratio.value=8;master.connect(limiter).connect(ctx.destination);
+  if(!ctx){ctx=new AC();master=ctx.createGain();master.gain.value=.78;const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-3;limiter.ratio.value=8;master.connect(limiter).connect(ctx.destination);recording=ctx.createMediaStreamDestination();limiter.connect(recording);
    const reverb=ctx.createConvolver(),len=Math.floor(ctx.sampleRate*2.4),ir=ctx.createBuffer(2,len,ctx.sampleRate);
    for(let ch=0;ch<2;ch++){const data=ir.getChannelData(ch);let prev=0;for(let i=0;i<len;i++){const n=(Math.random()*2-1),t=i/len;prev=prev*.75+n*.25;data[i]=prev*Math.pow(1-t,3.2)*.85}for(const [delay,gain] of [[.08,.65],[.15,.45],[.27,.28],[.43,.16]]){let i=Math.floor(delay*ctx.sampleRate)+ch*13;data[i]+=gain}}
    reverb.buffer=ir;tunnelWet=ctx.createGain();tunnelWet.gain.value=tunnelLevel*.72;master.connect(reverb).connect(tunnelWet).connect(limiter)}
@@ -33,5 +33,5 @@ export function createMotoAudio(){
  function horn(){if(!enabled||!ctx||!master)return;for(let i=0;i<2;i++){const at=ctx.currentTime+i*.23,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='triangle';osc.frequency.value= i?430:380;gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.055,at+.025);gain.gain.setValueAtTime(.045,at+.12);gain.gain.exponentialRampToValueAtTime(.001,at+.18);osc.connect(gain).connect(master);osc.start(at);osc.stop(at+.19)}}
  function setTunnel(value){const next=Math.max(0,Math.min(1,value));if(Math.abs(next-tunnelLevel)<.035)return;tunnelLevel=next;if(tunnelWet)tunnelWet.gain.setTargetAtTime(tunnelLevel*.78,ctx.currentTime,.16)}
  let lastNearby=0;async function nearby(kind,id){if(!enabled||!ctx||Date.now()-lastNearby<900)return;lastNearby=Date.now();try{await loading;if(!enabled)return;const key=kind==='rev'?type(id):kind==='wheelie'?(large(id)?'wheelie-hornet':'wheelie-titan'):kind==='burnout'?'burn-titan':large(id)?'throttle-hornet':'throttle-titan';const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=clips[key];g.gain.value=.16;src.connect(g).connect(master);src.start()}catch{}}
- return {start,pause,play,revPulse,horn,setTunnel,nearby,get enabled(){return enabled}}
+ return {start,pause,play,recordingStream:()=>recording?.stream,revPulse,horn,setTunnel,nearby,get enabled(){return enabled}}
 }

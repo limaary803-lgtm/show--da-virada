@@ -44,7 +44,7 @@
 .organizer-entry{display:block;text-decoration:none;background:#26382b;border:1px solid #8da36a;border-radius:12px;padding:12px;font-size:14px;color:#e4ffb4;font-weight:700;margin:12px 0}
 .organizer-login-mode .organizer-entry{display:none}.organizer-login-mode .admin-login{border:0;margin:4px 0}.organizer-login-mode .admin-login summary{display:none}.organizer-login-mode .admin-login input{display:block;width:100%;margin:10px 0}.organizer-login-mode .registration-card h1{font-size:30px}
 #organizer-access{position:absolute;z-index:16;left:10px;bottom:64px;font-size:11px;background:#17251ed9;border:1px solid #7b9a72;border-radius:8px;padding:6px 9px;text-decoration:none}.obs #organizer-access,.organizer-active #organizer-access{display:none!important}
-.organizer-active:not(.obs) #ride-actions{display:none!important}.organizer-active:not(.obs) #director-controls{left:max(8px,env(safe-area-inset-left));top:90px;width:min(360px,calc(100% - 16px));display:flex;gap:5px;padding:9px}.organizer-active #director-controls button{min-height:35px;padding:5px 10px}
+.organizer-active:not(.obs) #ride-actions{display:flex}.organizer-active:not(.obs) #director-controls{left:max(8px,env(safe-area-inset-left));top:90px;width:min(360px,calc(100% - 16px));display:flex;gap:5px;padding:9px}.organizer-active #director-controls button{min-height:35px;padding:5px 10px}
 .organizer-active #director-start{font-size:18px;min-height:44px;flex-basis:100%;background:#d7ff72;color:#13250e;border:0}.organizer-active #director-start:disabled{opacity:.65}
 .director-scrub,.director-tools{width:100%;display:flex;gap:6px;align-items:center}.director-scrub input{min-width:0;flex:1;width:auto;accent-color:#d7ff72;touch-action:pan-x}.director-tools button{flex:1}.director-tools{flex-wrap:wrap}#director-gesture-note{font-size:11px;color:#d8e6ce}#director-show{position:absolute;z-index:30;left:8px;top:88px;font-size:12px;background:#15211ee8;color:white;min-height:34px;padding:8px}.obs #director-show{display:none!important}
 .organizer-active #director-activity{top:auto;bottom:12px;max-height:40%}
@@ -55,3 +55,5 @@
 .admin-login[hidden],#organizer-access[hidden]{display:none!important}
 
 #host-login:not([hidden]){display:grid;gap:12px}#host-login input{min-height:48px}#host-login[hidden]{display:none!important}
+
+.organizer-active:not(.obs) #director-controls{width:min(260px,calc(100% - 128px));max-height:75%;overflow:auto} #ride-stop{font-weight:700} #stop-controls:not([hidden]){display:grid;gap:6px}
