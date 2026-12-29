@@ -1,5 +1,12 @@
 // Entry flow for the open rehearsal and the later official one-time admission.
 const adminRequested=new URLSearchParams(location.search).has('organizador')||new URLSearchParams(location.search).get('admin')==='1';
+const privateMode=adminRequested||new URLSearchParams(location.search).get('obs')==='1';
+const keyName='role-director-private-access-v1';
+let privateAccess='',privateAuthorized=false;
+if(privateMode){try{const candidate=new URLSearchParams(location.hash.slice(1)).get('acesso');
+ if(candidate!==null){if(/^[A-Za-z0-9_-]{43}$/.test(candidate)){privateAccess=candidate;sessionStorage.setItem(keyName,candidate)}else sessionStorage.removeItem(keyName);history.replaceState(null,'',location.pathname+location.search)}
+ else privateAccess=sessionStorage.getItem(keyName)||'';
+}catch{}}
 import {createLive} from './live-sync.js?v=director1';
 import {SUPABASE_URL,SUPABASE_KEY} from './config.js';
 const $=id=>document.getElementById(id),KEY='role-virada-panel-v2-test',TOKEN='role-virada-panel-v2-token',DURATION=40*60*1000;
@@ -12,7 +19,7 @@ function stopLive(){stopDirector();live?.stop();live=null;$('chat-toggle').hidde
 function addChat(row){if(!row||chatRows.has(row.id))return;chatRows.set(row.id,row);const rows=[...chatRows.values()].sort((a,b)=>Number(a.id)-Number(b.id)).slice(-50);chatRows=new Map(rows.map(r=>[r.id,r]));const root=$('chat-log');root.replaceChildren();for(const r of rows){const line=document.createElement('p'),name=document.createElement('strong');name.textContent=r.handle;line.append(name,document.createTextNode(' '+r.message));root.append(line)}root.scrollTop=root.scrollHeight}
 function startLive(asAdmin){stopLive();if(serverMode!=='test'||!client)return;$('chat-toggle').hidden=document.body.classList.contains('obs');$('chat-send').disabled=asAdmin;$('chat-message').disabled=asAdmin;live=createLive(client,asAdmin?null:officialToken,{onState:r=>hooks.onRemoteState?.(r),onChat:addChat,onStatus:s=>{$('chat-status').textContent=s}})}
 let directorChannel=null,gate=null,gateTimer=null,activityTimer=null,activityCursor=0,activityBusy=false;
-async function directorRpc(op,args={}){const {data,error}=await client.rpc('role_ride_director_v1',{op,args:{...args,mode:serverMode}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Controle indisponível');return data}
+async function directorRpc(op,args={}){const {data,error}=await client.rpc('role_ride_director_v1',{op,args:{...args,mode:serverMode,...(privateAccess&&op!=='status'?{access:privateAccess}:{})}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Controle indisponível');return data}
 function acceptGate(row){if(!row||row.mode!==serverMode||gate&&row.revision<gate.revision)return;gate=row;hooks.onGate?.(row);$('director-start').disabled=!!row.started_at;$('director-status').textContent=row.started_at?'Largada liberada':'Pronto para dar a largada';$('director-reset').hidden=serverMode!=='test'||!row.started_at}
 async function readGate(){try{const d=await directorRpc('status');serverClock(d.now);acceptGate(d.gate)}catch(e){console.warn('Largada',e);$('director-status').textContent='Reconectando controle da largada…'}}
 function stopDirector(){if(directorChannel)client.removeChannel(directorChannel);directorChannel=null;clearInterval(gateTimer);clearInterval(activityTimer);gate=null;activityCursor=0;$('director-controls').hidden=true;$('director-activity').hidden=true}
@@ -54,12 +61,12 @@ function tick(){
 let rosterBusy=false;
 async function refreshRoster(){
  if(!active||rosterBusy||!client)return;rosterBusy=true;
- try{let after=-1,rows=[];const fn=serverMode==='test'?testRpc:rpc;for(let page=0;page<11;page++){let r=await fn('roster',{token:officialToken,after});if(!r.ok){if(serverMode==='official'&&!admin)closed('Seu acesso terminou.');return}rows.push(...r.rows);if(r.rows.length<1000)break;after=r.rows.at(-1).slot;}if(active)hooks.onRoster(rows,serverMode==='test')}catch(e){console.warn('Comboio',e);if(active&&serverMode==='test')hooks.onRosterError?.()}finally{rosterBusy=false}
+ try{let after=-1,rows=[];const fn=adminSession&&privateAuthorized?directorRpc:serverMode==='test'?testRpc:rpc;for(let page=0;page<11;page++){let r=await fn('roster',{token:officialToken,after});if(!r.ok){if(serverMode==='official'&&!admin)closed('Seu acesso terminou.');return}rows.push(...r.rows);if(r.rows.length<1000)break;after=r.rows.at(-1).slot;}if(active)hooks.onRoster(rows,serverMode==='test')}catch(e){console.warn('Comboio',e);if(active&&serverMode==='test')hooks.onRosterError?.()}finally{rosterBusy=false}
 }
 async function status(){
- const data=await rpc('status',{token:officialToken});serverClock(data.now);serverMode=data.mode;$('status').textContent=serverMode==='test'?'● Teste aberto':'● Evento';eventStart=data.activated_at;admin=!!data.admin;
- $('admin-enter').hidden=!admin;$('admin-activate').hidden=!(admin&&serverMode==='test');
- if(admin)$('admin-status').textContent='Organizador autenticado.';
+ const data=await rpc('status',{token:officialToken});serverClock(data.now);serverMode=data.mode;$('status').textContent=serverMode==='test'?'● Teste aberto':'● Evento';eventStart=data.activated_at;privateAuthorized=false;if(privateAccess){try{await directorRpc('authorize');privateAuthorized=true}catch{}}admin=!!data.admin||privateAuthorized;
+ $('admin-enter').hidden=!admin;$('admin-activate').hidden=!(data.admin&&serverMode==='test');
+ if(admin)$('admin-status').textContent=privateAuthorized?'Acesso direto do organizador.':'Organizador autenticado.';
  return data
 }
 export async function initPanel(callbacks,models,obs){
@@ -97,8 +104,8 @@ export async function initPanel(callbacks,models,obs){
    else displayForm()
   }catch(e){console.warn('Entrada',e);if(adminRequested||obs)showOrganizerLogin('Não foi possível conectar. Recarregue a página.');else displayForm('Não foi possível verificar a entrada. Recarregue a página para tentar novamente.');$('join-button').disabled=true}
  };
- if(adminRequested)showOrganizerLogin('Verificando sua sessão…');await boot();
+ if(adminRequested)showOrganizerLogin('Verificando o acesso…');await boot();
  setInterval(tick,250);
- setInterval(async()=>{if(!client)return;try{const before=serverMode,s=await status();if(before==='test'&&serverMode==='official'&&!adminSession){if(active){active=false;stopLive();hooks.onClose()}displayForm('O evento oficial começou. Escolha sua vaga.')}if(active&&serverMode==='official'&&deadline&&s.state!=='active')closed('Seu acesso terminou.');}catch(e){console.warn('Relógio',e)}},30000);
+ setInterval(async()=>{if(!client)return;try{const before=serverMode,s=await status();if(adminSession&&!admin){active=false;adminSession=false;stopLive();hooks.onClose();showOrganizerLogin('Acesso direto expirado ou revogado.');return}if(before==='test'&&serverMode==='official'&&!adminSession){if(active){active=false;stopLive();hooks.onClose()}displayForm('O evento oficial começou. Escolha sua vaga.')}if(active&&serverMode==='official'&&deadline&&s.state!=='active')closed('Seu acesso terminou.');}catch(e){console.warn('Relógio',e)}},30000);
  setInterval(refreshRoster,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRoster()});
 }
