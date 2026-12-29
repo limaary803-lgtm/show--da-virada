@@ -7,6 +7,7 @@ let client,serverMode='checking',admin=false,active=false,adminSession=false,dea
 function readTest(){try{return JSON.parse(storageGet(KEY)||'null')}catch{return null}}
 function writeTest(data){storageSet(KEY,JSON.stringify(data))}
 function token(){if(!officialToken){officialToken=crypto.randomUUID();storageSet(TOKEN,officialToken)}return officialToken}
+async function testRpc(op,args={}){const {data,error}=await client.rpc('role_virada_rehearsal_v1',{op,args});if(error)throw error;return data}
 async function rpc(op,args={}){const {data,error}=await client.rpc('role_virada_panel_v2',{op,args});if(error)throw error;return data}
 function serverClock(now){let n=Date.parse(now);if(Number.isFinite(n))serverOffset=n-Date.now()}
 const fields=["bike_color","top","top_color","bottom","shoes","helmet_design","passenger_color","passenger_top","passenger_top_color","passenger_bottom","passenger_shoes","passenger_helmet_design"];
@@ -19,14 +20,14 @@ function closed(text){
 }
 function displayForm(message){for(const id of ['entry-bike','entry-helmet','passenger-helmet']){let el=$(id);for(const o of el.options)if(['moped','touring3d','sport3d','cross3d','scooter3d','integral3d','cg125','hayabusa','delivery'].includes(o.value)){o.disabled=serverMode==='official';if(o.disabled&&o.selected)el.selectedIndex=0}}
  $('arena').hidden=true;$('registration').hidden=false;$('join-form').hidden=false;$('entry-closed').hidden=true;
- $('entry-handle-wrap').hidden=serverMode!=='official';$('entry-handle').required=serverMode==='official';$('join-status').textContent=message|| (serverMode==='official'?'40 minutos a partir da sua entrada. Uma vaga por arroba.':'Teste livre · sem limite de entrada, sem arroba.');
+ $('entry-handle-wrap').hidden=false;$('entry-handle').required=true;$('join-status').textContent=message|| (serverMode==='official'?'40 minutos a partir da sua entrada. Uma vaga por arroba.':'Teste livre · informe seu @ para aparecer no comboio. Seu @ e visual serão vistos pelos participantes.');
  $('join-button').disabled=serverMode==='checking';hooks?.onPreview?.(options());
 }
 function launch(o,end,asAdmin=false){
  settings=o;deadline=end||0;active=true;adminSession=asAdmin;$('registration').hidden=true;$('arena').hidden=false;$('edit-look').hidden=serverMode==='official'&&!asAdmin;
  $('guest-config-label').textContent=(o.gender==='female'?'Piloto mulher':'Piloto homem')+' · '+(o.passenger==='none'?'sem garupa':'com garupa')+(o.bike_trim?' · depenada':'');
- $('session-timer').textContent=asAdmin?'Organizador':deadline?'40:00':'Teste livre';hooks.onEnter({...o,event_started_at:eventStart},asAdmin);tick();
- if(serverMode==='official')refreshRoster();
+ $('session-timer').textContent=asAdmin?'Organizador':deadline?'40:00':'Teste livre';hooks.onEnter({...o,event_started_at:serverMode==='test'?(o.epoch||new Date().toISOString()):eventStart,rehearsal:serverMode==='test',clock_offset:serverOffset},asAdmin);tick();
+ refreshRoster();
 }
 function tick(){
  if(!deadline)return;
@@ -36,8 +37,8 @@ function tick(){
 }
 let rosterBusy=false;
 async function refreshRoster(){
- if(!active||serverMode!=='official'||rosterBusy)return;rosterBusy=true;
- try{let after=-1,rows=[];for(let page=0;page<11;page++){let r=await rpc('roster',{token:officialToken,after});if(!r.ok){if(!admin)closed('Seu acesso terminou.');return}rows.push(...r.rows);if(r.rows.length<1000)break;after=r.rows.at(-1).slot;}hooks.onRoster(rows)}catch(e){console.warn('Comboio',e)}finally{rosterBusy=false}
+ if(!active||rosterBusy||!client)return;rosterBusy=true;
+ try{let after=-1,rows=[];const fn=serverMode==='test'?testRpc:rpc;for(let page=0;page<11;page++){let r=await fn('roster',{token:officialToken,after});if(!r.ok){if(serverMode==='official'&&!admin)closed('Seu acesso terminou.');return}rows.push(...r.rows);if(r.rows.length<1000)break;after=r.rows.at(-1).slot;}if(active)hooks.onRoster(rows,serverMode==='test')}catch(e){console.warn('Comboio',e);if(active&&serverMode==='test')hooks.onRosterError?.()}finally{rosterBusy=false}
 }
 async function status(){
  const data=await rpc('status',{token:officialToken});serverClock(data.now);serverMode=data.mode;$('status').textContent=serverMode==='test'?'● Teste aberto':'● Evento';eventStart=data.activated_at;admin=!!data.admin;
@@ -48,15 +49,14 @@ async function status(){
 export async function initPanel(callbacks,models,obs){
  hooks=callbacks;for(let [id,name] of Object.entries(models))$('entry-bike').add(new Option(name,id));$('entry-bike').value='titan';
  $('entry-passenger').onchange=()=>{toggleOptions();$('look-passenger_bottom').value=$('entry-passenger').value==='female'?'legging':'jeans'};$('entry-helmet').onchange=toggleOptions;$('entry-bike').onchange=toggleOptions;$('join-form').addEventListener('change',()=>hooks?.onPreview?.(options()));toggleOptions();$('join-button').disabled=true;
- $('edit-look').onclick=()=>{if(serverMode==='official'&&!admin)return;active=false;hooks.onClose();displayForm(serverMode==='test'?'Ajuste seu visual e volte quando quiser.':'Ajuste seu visual. O seu contador não reinicia.');setOptions(settings)};
+ $('edit-look').onclick=()=>{if(serverMode==='official'&&!admin)return;active=false;hooks.onClose();displayForm(serverMode==='test'?'Ajuste seu visual e volte quando quiser.':'Ajuste seu visual. O seu contador não reinicia.');setOptions(settings);if(settings?.handle)$('entry-handle').value=settings.handle};
  $('join-form').onsubmit=async e=>{
   e.preventDefault();hooks?.onGesture?.();$('join-button').disabled=true;
   try{
-   const o=options();
+   const o=options();const raw=$('entry-handle').value.trim().toLowerCase(),handle=raw.startsWith('@')?raw:'@'+raw;if(!/^@[a-z0-9_.]{1,30}$/.test(handle))throw Error('Informe seu arroba do Instagram.');$('entry-handle').value=handle;
    if(serverMode==='test'){
-    writeTest({settings:o});launch(o,0)
+    const r=await testRpc('join',{...o,token:token(),handle});if(!r.ok)throw Error(r.error);serverClock(r.now);writeTest({settings:o,handle});launch({...r.entry,epoch:r.epoch},0)
    }else if(serverMode==='official'){
-    const handle=$('entry-handle').value.trim().toLowerCase();if(!/^@[a-z0-9_.]{1,30}$/.test(handle))throw Error('Informe seu arroba com @.');
     const result=await rpc('join',{...o,token:token(),handle});if(!result.ok)throw Error(result.error);serverClock(result.now);launch(result.entry,Date.parse(result.entry.entered_at)+DURATION)
    }else throw Error('Aguarde a conexão.');
   }catch(e){$('join-status').textContent=e.message||'Não foi possível entrar. Tente novamente.'}finally{$('join-button').disabled=false}
@@ -76,12 +76,12 @@ export async function initPanel(callbacks,models,obs){
    if(obs&&!admin){document.body.classList.remove('obs');displayForm('A saída OBS é exclusiva do organizador.');return}
    if(serverMode==='official'&&s.state==='active'){setOptions(s.entry);launch(s.entry,Date.parse(s.entry.entered_at)+DURATION)}
    else if(serverMode==='official'&&s.state==='expired')closed('Seus 40 minutos terminaram.')
-   else if(serverMode==='test'&&saved?.settings){setOptions(saved.settings);displayForm('Personalize sua moto e entre no teste livre.')}
+   else if(serverMode==='test'&&saved?.settings){setOptions(saved.settings);if(saved.handle)$('entry-handle').value=saved.handle;displayForm('Personalize sua moto e entre no teste livre.')}
    else displayForm()
   }catch(e){console.warn('Entrada',e);displayForm('Não foi possível verificar a entrada. Recarregue a página para tentar novamente.');$('join-button').disabled=true}
  };
  await boot();
  setInterval(tick,250);
  setInterval(async()=>{if(!client)return;try{const before=serverMode,s=await status();if(before==='test'&&serverMode==='official'&&!adminSession){if(active){active=false;hooks.onClose()}displayForm('O evento oficial começou. Escolha sua vaga.')}if(active&&serverMode==='official'&&deadline&&s.state!=='active')closed('Seu acesso terminou.');}catch(e){console.warn('Relógio',e)}},30000);
- setInterval(refreshRoster,90000);
+ setInterval(refreshRoster,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRoster()});
 }
