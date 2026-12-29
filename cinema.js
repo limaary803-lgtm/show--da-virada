@@ -68,11 +68,11 @@ export function createCinema(renderer,scene,sun,hemisphere,originalMaterial,outl
   if(pipeline)return;
   env=environment(renderer,hdr&&!lowPower);pipeline=post(renderer,hdr);particle=dust();scene.add(particle);
   bike=physicalBike();helmet=physicalBike(true);body=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9,metalness:0,envMapIntensity:.4});body.userData.cinematicShared=true;
-  const maps=roadTextures();road=new T.MeshStandardMaterial({color:0x777575,map:maps.map,normalMap:maps.normal,normalScale:new T.Vector2(.28,.28),roughnessMap:maps.rough,roughness:.78,metalness:.03,side:T.DoubleSide,envMapIntensity:.45});road.userData.cinematicShared=true;
+  const maps=roadTextures();road=new T.MeshStandardMaterial({color:0x777575,map:maps.map,normalMap:maps.normal,normalScale:new T.Vector2(.28,.28),roughnessMap:maps.rough,roughness:.78,metalness:.03,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3,envMapIntensity:.45});road.userData.cinematicShared=true;
  }
  function makeLite(){
   if(liteRoad)return;
-  const maps=roadTextures();liteRoad=new T.MeshBasicMaterial({color:0xb7a49b,map:maps.map,side:T.DoubleSide});liteRoad.userData.cinematicShared=true;
+  const maps=roadTextures();liteRoad=new T.MeshBasicMaterial({color:0xb7a49b,map:maps.map,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3});liteRoad.userData.cinematicShared=true;
   // Screen-sized dawn gradient made locally, no PMREM, post-processing or floating point target.
   liteSky=texture(4,128,(x,y)=>{const t=y/127,k=Math.pow(t,.72);return [Math.round(239-93*k),Math.round(158+9*k),Math.round(110+86*k),255]});liteSky.colorSpace=T.SRGBColorSpace;liteSky.wrapS=liteSky.wrapT=T.ClampToEdgeWrapping;liteSky.minFilter=T.LinearFilter;
  }
