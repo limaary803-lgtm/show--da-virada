@@ -65,3 +65,22 @@
 #pit-dock #stop-status{font-size:12px;margin:0;color:#d6e2db}#pit-dock .stop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 .pit-active #director-controls,.pit-active #director-activity,.pit-active #director-show,.pit-active #ride-menu{visibility:hidden;pointer-events:none}
 @media(orientation:landscape) and (max-height:550px){#pit-dock{max-height:calc(100dvh - 70px);max-width:290px;padding:8px;gap:5px;bottom:8px}#pit-dock button{min-height:31px;font-size:11px}}
+
+
+/* Compact actions drawer. The default arena is unobstructed; tap the chevron. */
+#ride-action-toggle{position:absolute;z-index:16;right:max(10px,env(safe-area-inset-right));top:max(66px,calc(env(safe-area-inset-top) + 60px));width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border:1px solid #a7b8ae;border-radius:10px;background:#172222e8;color:#fff;font-size:29px;line-height:1;touch-action:manipulation}
+#ride-action-toggle[aria-expanded="true"]{background:#d7ff72;color:#172315;border-color:#d7ff72}
+.ride-mode #ride-actions{top:max(116px,calc(env(safe-area-inset-top) + 110px));bottom:max(12px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right));width:112px;align-items:flex-start}
+#ride-actions .arena-actions{align-items:flex-start}
+#ride-actions .action-grid:not([hidden]){display:flex;align-items:stretch;max-height:100%;background:#14201ee6;border:1px solid #64766c;border-radius:12px;padding:5px;gap:4px;overscroll-behavior:contain}
+#ride-actions .action-grid[hidden]{display:none!important}
+#ride-actions .action-grid button{min-height:36px;padding:5px 4px;border-radius:8px;font-size:11px;text-wrap:balance}
+.ride-mode #ride-menu{right:max(10px,env(safe-area-inset-right));width:min(350px,calc(100% - 20px))}
+.obs #ride-action-toggle,.pit-active #ride-action-toggle{display:none!important}
+@media(orientation:landscape) and (max-height:550px){
+ #ride-action-toggle{top:max(45px,calc(env(safe-area-inset-top) + 40px));right:max(6px,env(safe-area-inset-right));width:38px;height:38px;min-height:38px;font-size:26px}
+ .ride-mode #ride-actions{top:max(89px,calc(env(safe-area-inset-top) + 84px));right:max(6px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));width:200px}
+ #ride-actions .action-grid:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(30px,auto);gap:3px;padding:4px}
+ #ride-actions .action-grid button{min-height:30px;font-size:10px}
+ .ride-mode #ride-menu{top:89px;right:max(6px,env(safe-area-inset-right));bottom:6px}
+}
