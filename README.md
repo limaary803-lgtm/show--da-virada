@@ -1,3 +1,3 @@
-# Rolê da Virada — migração NPR 2027
+# Rolê da Virada — NPR 2027
 
-Branch de migração preservando o histórico anterior. `dist` contém a versão estática publicada; `src` contém os módulos. Instale dependências com `npm ci`, compile com `node build.mjs`, sirva `dist` em HTTP. Ensaio: `?teste=1`; organizador: `?organizador=1` com acesso privado. Mantém Supabase existente. Correção Android: bagagem não é uma roda; geometrias NPR sem garupa passam nos testes e WebGL2 tenta configurações leves. Os 11 modelos são extraídos, com adaptações de renderização e personalização. Testes: `node test-npr-v1.mjs`. Ainda requer teste real em aparelho com WebGL2 e multiplayer. Evento 01/01/2027 às 11h de Brasília.
+24 opções: 11 motos do ZIP, sem alforjes; 13 motocicletas do projeto anterior adaptadas ao material NPR. `dist` contém versão publicada, `src` módulos. `npm ci`, `node build.mjs`, sirva `dist` em HTTP. Ensaio `?teste=1`; organizador `?organizador=1` com senha privada. Supabase existente. Testes `node test-npr-v1.mjs` e `node test-npr-extras.mjs`. WebGL2 real e multiplayer ainda devem ser validados em celular. Evento 01/01/2027 às 11h de Brasília.

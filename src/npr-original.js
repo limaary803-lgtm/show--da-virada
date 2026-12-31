@@ -25,9 +25,22 @@ export function originalAssembly(id,paint,trim=0,keepBags=false){
    for(const k of [a,b,d]){p.push(...s.p.subarray(k*3,k*3+3));n.push(...s.norm.subarray(k*3,k*3+3));const mi=s.mat[k];if(index===0&&tint&&mi===m.paint)c.push(tint.r,tint.g,tint.b);else c.push(-1-(mi+.5)/nprPalette.length,0,0);}
  }
  const g=new T.BufferGeometry();if(index===1||index===2)g.userData.contactHalf=m.wheels[index-1][4];g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));return g;}
- const body=geometry(sets[0],0); if(keepBags){const bags=geometry(sets[5],5);for(const key of ['position','normal','color']){let a=body.attributes[key].array,b=bags.attributes[key].array,out=new Float32Array(a.length+b.length);out.set(a);out.set(b,a.length);body.setAttribute(key,new T.BufferAttribute(out,3));}bags.dispose();} return {body,parts:m.wheels.map((w,i)=>({g:geometry(sets[i+1],i+1),pivot:new T.Vector3(...w.slice(0,3)),radius:w[3]}))};
+ // The supplied archive still contains the alforge mesh in section 5;
+ // leave the original data intact but never attach it to any event motorcycle.
+ const body=geometry(sets[0],0);return {body,parts:m.wheels.map((w,i)=>({g:geometry(sets[i+1],i+1),pivot:new T.Vector3(...w.slice(0,3)),radius:w[3]}))};
 }
-export const nprCatalog=Object.fromEntries(Object.entries(nprInfo).map(([id,m])=>[id,m.name]));
+// Additional motorcycle geometries from the existing Rolê project, lit by
+// the same NPR material; the eleven original ZIP meshes remain unchanged.
+export const nprExtras={
+ pop:{name:'Honda Pop 110i',pilot:'npr00'},biz:{name:'Honda Biz',pilot:'npr00'},
+ bros:{name:'Honda Bros',pilot:'npr04'},crosser:{name:'Yamaha Crosser',pilot:'npr04'},
+ ybr:{name:'Yamaha YBR',pilot:'npr01'},cb300:{name:'Honda CB 300',pilot:'npr06'},
+ cb500x:{name:'Honda CB 500X',pilot:'npr10'},s1000:{name:'BMW S1000RR',pilot:'npr03'},
+ panigale:{name:'Ducati Panigale',pilot:'npr03'},scooter3d:{name:'Honda PCX · scooter',pilot:'npr00'},
+ z1000:{name:'Kawasaki Z1000',pilot:'npr06'},ml125:{name:'Honda ML 125',pilot:'npr01'},
+ moped:{name:'Bicicleta motorizada',pilot:'npr00'}
+};
+export const nprCatalog={...Object.fromEntries(Object.entries(nprInfo).map(([id,m])=>[id,m.name])),...Object.fromEntries(Object.entries(nprExtras).map(([id,m])=>[id,m.name]))};
 // Store a legacy motorcycle id plus a versioned visual reference. Old panels retain a valid vehicle.
 export function serverNprLook(o){if(!isNpr(o.model))return {...o,appearance:{...(o.appearance||{}),npr_bike:"legacy"}};return {...o,model:nprInfo[o.model].fallback,appearance:{...(o.appearance||{}),npr_bike:o.model}}}
 export function visualNprModel(o){const id=o?.appearance?.npr_bike;return isNpr(id)&&nprInfo[id].fallback===o.model?id:o?.model}
@@ -40,4 +53,4 @@ export function originalPilot(id,opts={}){
  return {body:geometry(sets[3]),head:geometry(sets[4]),visor:null};
 }
 const byLegacy=Object.fromEntries(Object.entries(nprInfo).map(([id,m])=>[m.fallback,id]));
-export function eventNprModel(id){return isNpr(id)?id:byLegacy[id]||({cf450mt:'npr10',cb500x:'npr10',bros:'npr04',crosser:'npr04',cg125:'npr00',pop:'npr00',delivery:'npr00',ybr:'npr01',biz:'npr00',scooter3d:'npr00',cross3d:'npr07',xt660r:'npr05',s1000:'npr03',panigale:'npr03',touring3d:'npr09',sport3d:'npr03'})[id]||'npr00'}
+export function eventNprModel(id){return isNpr(id)||Object.hasOwn(nprExtras,id)?id:byLegacy[id]||({cf450mt:'npr10',cb500x:'npr10',bros:'npr04',crosser:'npr04',cg125:'npr00',pop:'npr00',delivery:'npr00',ybr:'npr01',biz:'npr00',scooter3d:'npr00',cross3d:'npr07',xt660r:'npr05',s1000:'npr03',panigale:'npr03',touring3d:'npr09',sport3d:'npr03'})[id]||'npr00'}

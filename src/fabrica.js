@@ -1,4 +1,4 @@
-import {isNpr,nprInfo,nprPalette,paletteTexture,originalAssembly,originalPilot} from './npr-original.js';
+import {isNpr,nprInfo,nprPalette,paletteTexture,originalAssembly,originalPilot,nprExtras} from './npr-original.js';
 import {uploadedModels} from './new-models.js';
 import {teamShirt,jerseyColor} from './team-shirts.js';
 // Port of the supplied Fabrica-Role-3D-Projeto render.py (rider, variants, palette).
@@ -240,7 +240,18 @@ export function rider(id, low=false, opts={}){
  // entire head/helmet/visor around their common centre, so the face stays
  // level, rather than inheriting the upward tilt of the torso.
  if(passenger){const cy=headY-.018,cz=hz+headZ;g.translate(0,-cy,-cz);g.rotateX(lean);g.translate(0,cy,cz);}
- }g.translate(0,-.84,-.25);g.rotateX(-lean);g.translate(0,.84+y,.25+z)}for(let g of [...body,...head])g.dispose();cache.set(key,result);if(cache.size>90)cache.delete(cache.keys().next().value);return result
+ }g.translate(0,-.84,-.25);g.rotateX(-lean);g.translate(0,.84+y,.25+z)}
+ if(nprExtras[id]&&!passenger&&(!opts.passenger||opts.passenger==='none')&&kind==='sl2'&&!opts.standing&&!opts.wave&&!opts.selfie&&gender==='male'){
+  const original=originalPilot(nprExtras[id].pilot);
+  if(original){
+   // Keep the ZIP's exact helmet silhouette, re-seat it on the fitted avatar.
+   result.head.computeBoundingBox();original.head.computeBoundingBox();
+   const dst=result.head.boundingBox.getCenter(new T.Vector3()),src=original.head.boundingBox.getCenter(new T.Vector3());
+   original.head.translate(dst.x-src.x,result.head.boundingBox.min.y-original.head.boundingBox.min.y,dst.z-src.z);
+   result.head.dispose();result.visor?.dispose();original.body.dispose();result.head=original.head;result.visor=null;
+  }
+ }
+ for(let g of [...body,...head])g.dispose();cache.set(key,result);if(cache.size>90)cache.delete(cache.keys().next().value);return result
 }
 export const material=new T.ShaderMaterial({
  side:T.DoubleSide,vertexColors:true,uniforms:{cinemaStyle:{value:0},wheelTravel:{value:0},nprPalette:{value:paletteTexture()}},

@@ -12,7 +12,7 @@ for(const [id,m] of Object.entries(nprInfo)){
  const wire=serverNprLook({model:id,appearance:{}});assert.equal(wire.model,m.fallback);assert.equal(compatibleLook(wire).model,id);
  const look={gender:'male',helmet:'sl2',color:'286cdf',passenger:'female',passenger_helmet:'norisk',appearance:{bike_color:'ed4537',passenger_top:'team_flamengo'}};
  const solo={gender:'male',helmet:'sl2',color:'286cdf',passenger:'none',appearance:{bike_color:'ed4537',top:'jacket',bottom:'jeans'}};
- const withBags=originalAssembly(id,null,0,true);assert(withBags.body.attributes.position.count>=a.body.attributes.position.count);withBags.body.dispose();withBags.parts.forEach(w=>w.g.dispose());
+ const withBags=originalAssembly(id,null,0,true);assert(withBags.body.attributes.position.count===a.body.attributes.position.count);withBags.body.dispose();withBags.parts.forEach(w=>w.g.dispose());
  const soloNear=detailBike(new T.Group(),id,solo);assert.equal(soloNear.wheels.length,2);
  const soloLOD=bikeLOD(null,id,{...solo,far:true});assert(soloLOD.attributes.position.count>100);soloLOD.dispose();
  const defaultLOD=bikeLOD(null,id,{});assert(defaultLOD.attributes.position.count>100);defaultLOD.dispose();
