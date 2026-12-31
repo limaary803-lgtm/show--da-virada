@@ -24,7 +24,7 @@ export function originalAssembly(id,paint,trim=0,keepBags=false){
    if(index===0&&((trim&1)&&z>.28&&y<.83&&x>.16&&[5,9,14,29].includes(mi)||(trim&2)&&mi===m.paint&&y>.42&&x>.10||(trim&4)&&z<-.45&&y>.7&&[7,23].includes(mi)))continue;
    for(const k of [a,b,d]){p.push(...s.p.subarray(k*3,k*3+3));n.push(...s.norm.subarray(k*3,k*3+3));const mi=s.mat[k];if(index===0&&tint&&mi===m.paint)c.push(tint.r,tint.g,tint.b);else c.push(-1-(mi+.5)/nprPalette.length,0,0);}
  }
- const g=new T.BufferGeometry();if(index>0)g.userData.contactHalf=m.wheels[index-1][4];g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));return g;}
+ const g=new T.BufferGeometry();if(index===1||index===2)g.userData.contactHalf=m.wheels[index-1][4];g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));return g;}
  const body=geometry(sets[0],0); if(keepBags){const bags=geometry(sets[5],5);for(const key of ['position','normal','color']){let a=body.attributes[key].array,b=bags.attributes[key].array,out=new Float32Array(a.length+b.length);out.set(a);out.set(b,a.length);body.setAttribute(key,new T.BufferAttribute(out,3));}bags.dispose();} return {body,parts:m.wheels.map((w,i)=>({g:geometry(sets[i+1],i+1),pivot:new T.Vector3(...w.slice(0,3)),radius:w[3]}))};
 }
 export const nprCatalog=Object.fromEntries(Object.entries(nprInfo).map(([id,m])=>[id,m.name]));

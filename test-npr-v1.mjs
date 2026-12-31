@@ -11,6 +11,11 @@ for(const [id,m] of Object.entries(nprInfo)){
  for(const w of a.parts){w.g.computeBoundingBox();assert(Math.abs(w.pivot.y+w.g.boundingBox.min.y)<.003,id+' wheel grounding');}
  const wire=serverNprLook({model:id,appearance:{}});assert.equal(wire.model,m.fallback);assert.equal(compatibleLook(wire).model,id);
  const look={gender:'male',helmet:'sl2',color:'286cdf',passenger:'female',passenger_helmet:'norisk',appearance:{bike_color:'ed4537',passenger_top:'team_flamengo'}};
+ const solo={gender:'male',helmet:'sl2',color:'286cdf',passenger:'none',appearance:{bike_color:'ed4537',top:'jacket',bottom:'jeans'}};
+ const withBags=originalAssembly(id,null,0,true);assert(withBags.body.attributes.position.count>=a.body.attributes.position.count);withBags.body.dispose();withBags.parts.forEach(w=>w.g.dispose());
+ const soloNear=detailBike(new T.Group(),id,solo);assert.equal(soloNear.wheels.length,2);
+ const soloLOD=bikeLOD(null,id,{...solo,far:true});assert(soloLOD.attributes.position.count>100);soloLOD.dispose();
+ const defaultLOD=bikeLOD(null,id,{});assert(defaultLOD.attributes.position.count>100);defaultLOD.dispose();
  const near=detailBike(new T.Group(),id,look);assert.equal(near.wheels.length,2);assert(Math.abs(groundedPose(near.wheelSupports).lift-.039)<.005);
  for(const opt of [{},{far:true},{horizon:true}]){const g=bikeLOD(null,id,{...look,...opt});g.computeBoundingBox();assert(Number.isFinite(g.boundingBox.min.y));assert(g.attributes.position.count>100);g.dispose();}
  const pilot=rider(id,false,look),back=rider(id,false,{...look,gender:'female',helmet:'norisk',passenger:true});pilot.head.computeBoundingBox();back.head.computeBoundingBox();assert(back.head.boundingBox.min.z-pilot.head.boundingBox.max.z>=.012,id+' heads');
