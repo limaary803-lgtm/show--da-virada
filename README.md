@@ -1,0 +1,3 @@
+# Rolê da Virada — migração NPR 2027
+
+Branch de migração preservando o histórico anterior. `dist` contém a versão estática publicada; `src` contém os módulos de construção. Instale dependências com `npm ci`, compile com `node build.mjs`, sirva `dist` em HTTP. Ensaio: `?teste=1`; organizador: `?organizador=1` com acesso privado. Mantém o Supabase existente. Modelos extraídos: 11, com adaptações ao motor Three.js e personalização; não é uma cópia pixel a pixel do renderizador original. Testes de malhas: `node test-npr-v1.mjs`. Não substitui o teste real em dois dispositivos. Evento 01/01/2027 às 11h de Brasília.
