@@ -1,0 +1,11 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const a=fs.readFileSync('app-mobile.js','utf8'), h=fs.readFileSync('index.html','utf8');
+const gate=a.slice(a.indexOf('function yd(i)'),a.indexOf('async function Cy()'));
+const els={};const get=id=>els[id]??=( {hidden:true,disabled:true,textContent:''});
+const sandbox={md:null,Yt:'test',ln:true,j:get,Re:{onGate:r=>sandbox.last=r}};vm.createContext(sandbox);vm.runInContext(gate,sandbox);
+sandbox.yd({mode:'test',revision:31,started_at:null});assert.equal(get('director-start').disabled,false);assert.equal(get('director-reset').hidden,false);assert.equal(get('director-reset').disabled,true);
+sandbox.yd({mode:'test',revision:32,started_at:'2027-01-01T14:00:00Z'});assert.equal(get('director-start').disabled,true);assert.equal(get('director-reset').disabled,false);
+sandbox.yd({mode:'test',revision:33,started_at:null});assert.equal(get('director-start').disabled,false);assert.equal(get('director-reset').disabled,true);
+sandbox.yd({mode:'test',revision:32,started_at:'2027-01-01T14:00:00Z'});assert.equal(sandbox.last.revision,33);sandbox.ln=false;sandbox.yd({mode:'test',revision:33,started_at:null});assert.equal(get('director-reset').hidden,true);
+assert.equal(h.match(/id="director-reset"/g).length,1);assert(h.includes('>Reiniciar</button>'));assert(h.indexOf('id="director-reset"')<h.indexOf('id="director-own"'));assert(a.includes('!Or&&Ut&&Af()'));assert(a.includes('Gi.set(S*.65-A.dx*4.4'));
+console.log('PASS: gate waiting/start/reset, stale revision, admin-only reset, visible control and closer camera offsets');
